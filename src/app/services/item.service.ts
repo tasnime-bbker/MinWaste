@@ -102,6 +102,16 @@ export class ItemService {
     );
   }
 
+  /**
+   * Get all announces created by the current user
+   */
+  getUserAnnounces(): Observable<ItemResponse[]> {
+    const ownerId = localStorage.getItem('userId') || 'test-user-123';
+    return this.http.get<ItemResponse[]>(
+      `${this.apiService.getItemsEndpoint()}/owner/${ownerId}`
+    );
+  }
+
 
   getItemById(id: string): Observable<ItemResponse> {
     return this.http.get<ItemResponse>(

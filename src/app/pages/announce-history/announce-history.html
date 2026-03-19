@@ -1,0 +1,32 @@
+<div class="announce-history-container">
+  <div class="header">
+    <h1>My Announcements</h1>
+    <a href="/create-announce" class="btn-primary">+ New Announcement</a>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading">
+    <p>Loading your announcements...</p>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="errorMessage" class="error-message">
+    <p>{{ errorMessage }}</p>
+    <button (click)="loadUserAnnounces()" class="btn-secondary">Try Again</button>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!isLoading && !errorMessage && emptyMessage" class="empty-state">
+    <p>{{ emptyMessage }}</p>
+    <a href="/create-announce" class="btn-primary">Create Announcement</a>
+  </div>
+
+  <!-- Announcements List -->
+  <div *ngIf="!isLoading && !errorMessage && announces.length > 0" class="announcements-list">
+    <app-announce-list
+      [announces]="announces"
+      (announceDeleted)="onAnnounceDeleted($event)"
+      (announceUpdated)="onAnnounceUpdated($event)"
+    ></app-announce-list>
+  </div>
+</div>
