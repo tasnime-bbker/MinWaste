@@ -78,7 +78,7 @@ export class ItemService {
     httpFormData.append('quantity', String(formData.quantity));
     httpFormData.append('priceType', priceTypeMap[formData.priceType] || 'FREE');
     httpFormData.append('priceValue', String(priceValue));
-    httpFormData.append('status', 'PENDING');
+    httpFormData.append('status', 'ACTIVE');
 
     // Add photo file if it exists
     if (formData.photo) {
