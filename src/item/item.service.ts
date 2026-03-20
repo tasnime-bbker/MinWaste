@@ -60,7 +60,7 @@ export class ItemService {
         locationLat: createItemDto.locationLat,
         locationLng: createItemDto.locationLng,
         locationAddr: createItemDto.locationAddr,
-        status: createItemDto.status || ItemStatus.PENDING,
+        status: createItemDto.status || ItemStatus.ACTIVE,
         quantity: createItemDto.quantity || 1,
         priceType: createItemDto.priceType || PriceType.FREE,
         priceValue: createItemDto.priceValue,

@@ -14,9 +14,8 @@ enum Role {
 
 enum ItemStatus {
   EXPIRED
-  PENDING
-  UNAVAILABLE
   ACTIVE
+  UNAVAILABLE
 }
 
 enum PriceType {
@@ -71,7 +70,7 @@ model Item {
   locationLng Float
   locationAddr String
 
-  status      ItemStatus @default(PENDING)
+  status      ItemStatus @default(ACTIVE)
   fraudScore  Float      @default(0)
 
   createdAt   DateTime   @default(now())
