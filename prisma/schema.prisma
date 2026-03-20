@@ -78,7 +78,7 @@ model Item {
   quantity    Int        @default(1)
 
   priceType   PriceType  @default(FREE)
-  priceValue  Decimal    @db.Decimal(6, 3)
+  priceValue  Decimal    @db.Decimal(9, 3)
 
   transactions Transaction[]
 }
