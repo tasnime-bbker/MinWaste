@@ -129,12 +129,15 @@ export class ItemService {
   async update(id: string, updateItemDto: UpdateItemDto) {
     const item = await this.findOne(id);
 
-    return this.prisma.item.update({
+    const updatedItem = await this.prisma.item.update({
       where: { id },
       data: {
         title: updateItemDto.title ?? item.title,
         description: updateItemDto.description ?? item.description,
         category: updateItemDto.category ?? item.category,
+        locationLat: updateItemDto.locationLat ?? item.locationLat,
+        locationLng: updateItemDto.locationLng ?? item.locationLng,
+        locationAddr: updateItemDto.locationAddr ?? item.locationAddr,
         status: updateItemDto.status ?? item.status,
         quantity: updateItemDto.quantity ?? item.quantity,
         priceType: updateItemDto.priceType ?? item.priceType,
@@ -145,6 +148,8 @@ export class ItemService {
         owner: true,
       },
     });
+
+    return this.enrichItemWithPhotoUrls(updatedItem);
   }
 
   async remove(id: string) {

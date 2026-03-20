@@ -1,4 +1,5 @@
 import { IsString, IsOptional, IsNumber, IsDateString, IsEnum, IsArray } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ItemStatus, PriceType } from '@prisma/client';
 
 export class UpdateItemDto {
@@ -15,9 +16,11 @@ export class UpdateItemDto {
   @IsOptional()
   photos?: string[];
 
+  @Type(() => Number)
   @IsNumber()
   locationLat: number;
 
+  @Type(() => Number)
   @IsNumber()
   locationLng: number;
 
@@ -27,12 +30,14 @@ export class UpdateItemDto {
   @IsEnum(ItemStatus)
   status: ItemStatus;
 
+  @Type(() => Number)
   @IsNumber()
   quantity: number;
 
   @IsEnum(PriceType)
   priceType: PriceType;
 
+  @Type(() => Number)
   @IsNumber()
   priceValue: number;
 
