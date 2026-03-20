@@ -204,24 +204,25 @@
       </div>
     </div>
 
-    <!-- Delete Confirmation Modal -->
-    <div *ngIf="deletingId === announce.id" class="delete-confirmation">
-      <div class="confirmation-dialog">
-        <h3>Delete Announcement?</h3>
-        <p>Are you sure you want to delete "{{ announce.title }}"? This action cannot be undone.</p>
+  </div>
 
-        <div class="confirmation-actions">
-          <button
-            (click)="deleteAnnounce(announce.id)"
-            [disabled]="isSubmitting"
-            class="btn-delete-confirm"
-          >
-            {{ isSubmitting ? 'Deleting...' : 'Yes, Delete' }}
-          </button>
-          <button (click)="cancelDelete()" [disabled]="isSubmitting" class="btn-cancel-delete">
-            Cancel
-          </button>
-        </div>
+  <!-- Global Delete Confirmation Modal (Outside Cards) -->
+  <div *ngIf="deletingId" class="delete-confirmation">
+    <div class="confirmation-dialog">
+      <h3>Delete Announcement?</h3>
+      <p *ngIf="getDeletingAnnounce()">Are you sure you want to delete "{{ getDeletingAnnounce()?.title }}"? This action cannot be undone.</p>
+
+      <div class="confirmation-actions">
+        <button
+          (click)="deleteAnnounce(deletingId)"
+          [disabled]="isSubmitting"
+          class="btn-delete-confirm"
+        >
+          {{ isSubmitting ? 'Deleting...' : 'Yes, Delete' }}
+        </button>
+        <button (click)="cancelDelete()" [disabled]="isSubmitting" class="btn-cancel-delete">
+          Cancel
+        </button>
       </div>
     </div>
   </div>

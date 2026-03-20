@@ -161,4 +161,8 @@ export class AnnounceListComponent implements OnInit {
       day: 'numeric',
     });
   }
+
+  getDeletingAnnounce() {
+    return this.announces.find(a => a.id === this.deletingId);
+  }
 }
