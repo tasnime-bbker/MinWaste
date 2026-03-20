@@ -91,6 +91,11 @@
             <span class="label">Expires:</span>
             <span class="value">{{ getFormattedDate(announce.expiresAt) }}</span>
           </div>
+          <div class="detail-row">
+            <span class="label">Price Type:</span>
+            <span class="value">{{ announce.priceType === 'FREE' ? 'Free' : announce.priceType }}</span>
+          </div>
+          
           
         </div>
       </div>
@@ -100,8 +105,8 @@
     <div *ngIf="editingId === announce.id" class="announce-edit-form">
       <h3>Edit Announcement</h3>
 
-      <div class="form-group">
-        <label>Title:</label>
+      <div class="form-group full-width">
+        <label>Title *</label>
         <input
           type="text"
           [(ngModel)]="editFormData['title']"
@@ -110,8 +115,8 @@
         />
       </div>
 
-      <div class="form-group">
-        <label>Description:</label>
+      <div class="form-group full-width">
+        <label>Description *</label>
         <textarea
           [(ngModel)]="editFormData['description']"
           class="form-control"
@@ -120,19 +125,20 @@
         ></textarea>
       </div>
 
-      <div class="form-group">
-        <label>Category:</label>
-        <input
-          type="text"
-          [(ngModel)]="editFormData['category']"
-          class="form-control"
-          placeholder="Category"
-        />
-      </div>
-
       <div class="form-row">
         <div class="form-group">
-          <label>Quantity:</label>
+          <label>Category *</label>
+          <select
+            [(ngModel)]="editFormData['category']"
+            class="form-control"
+          >
+            <option value="" disabled>Select category...</option>
+            <option *ngFor="let cat of categories" [value]="cat">{{ cat }}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Quantity *</label>
           <input
             type="number"
             [(ngModel)]="editFormData['quantity']"
@@ -140,15 +146,50 @@
             min="1"
           />
         </div>
+      </div>
+
+      <div class="form-group full-width">
+        <app-location-picker 
+          (locationSelected)="onLocationSelectedEdit($event)"
+          [initialLocation]="editFormData['locationAddr']"
+          [initialLatitude]="editFormData['latitude']"
+          [initialLongitude]="editFormData['longitude']"
+        ></app-location-picker>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Expires At</label>
+          <input
+            type="date"
+            [(ngModel)]="editFormData['expiresAt']"
+            class="form-control"
+          />
+        </div>
 
         <div class="form-group">
-          <label>Price Value:</label>
+          <label>Price Type *</label>
+          <select
+            [(ngModel)]="editFormData['priceType']"
+            class="form-control"
+          >
+            <option value="free">Free</option>
+            <option value="unit">Per Unit</option>
+            <option value="wholesale">Wholesale</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row" *ngIf="editFormData['priceType'] !== 'free'">
+        <div class="form-group full-width">
+          <label>Price (TN) *</label>
           <input
             type="number"
             [(ngModel)]="editFormData['priceValue']"
             class="form-control"
             min="0"
             step="0.01"
+            placeholder="e.g., 50.00"
           />
         </div>
       </div>

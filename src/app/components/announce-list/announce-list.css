@@ -65,28 +65,22 @@
   letter-spacing: 0.5px;
 }
 
-.badge-pending {
-  background: linear-gradient(135deg, #fff9e6 0%, #fff3cd 100%);
-  color: #856404;
-  border: 1px solid rgba(133, 100, 4, 0.2);
-}
-
 .badge-active {
   background: linear-gradient(135deg, #e8f5e9 0%, #d4edda 100%);
   color: #155724;
   border: 1px solid rgba(21, 87, 36, 0.2);
 }
 
-.badge-completed {
-  background: linear-gradient(135deg, #e0f2f1 0%, #d1ecf1 100%);
-  color: #0c5460;
-  border: 1px solid rgba(12, 84, 96, 0.2);
-}
-
 .badge-expired {
   background: linear-gradient(135deg, #ffebee 0%, #f8d7da 100%);
   color: #721c24;
   border: 1px solid rgba(114, 28, 36, 0.2);
+}
+
+.badge-unavailable {
+  background: linear-gradient(135deg, #f3e5f5 0%, #ede7f6 100%);
+  color: #4a148c;
+  border: 1px solid rgba(74, 20, 140, 0.2);
 }
 
 .badge-default {
@@ -388,6 +382,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+}
+
+.form-group.full-width {
+  grid-column: 1 / -1;
 }
 
 .form-actions {

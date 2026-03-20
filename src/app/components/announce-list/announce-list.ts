@@ -2,11 +2,12 @@ import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ItemResponse, ItemService } from '../../services/item.service';
+import { LocationPickerComponent } from '../location-picker/location-picker';
 
 @Component({
   selector: 'app-announce-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LocationPickerComponent],
   templateUrl: './announce-list.html',
   styleUrl: './announce-list.css',
 })
@@ -18,9 +19,21 @@ export class AnnounceListComponent implements OnInit {
   editingId: string | null = null;
   expandedId: string | null = null;
   editFormData: { [key: string]: any } = {};
+  currentEditingAnnounce: ItemResponse | null = null;
   deletingId: string | null = null;
   isSubmitting = false;
   errorMessage: string | null = null;
+
+  categories = [
+    'Clothes',
+    'Food',
+    'Medicaments',
+    'Electronics',
+    'Furniture',
+    'Books',
+    'Sports Equipment',
+    'Other',
+  ];
 
   constructor(private itemService: ItemService) {}
 
@@ -32,33 +45,66 @@ export class AnnounceListComponent implements OnInit {
 
   startEdit(announce: ItemResponse): void {
     this.editingId = announce.id;
+    this.currentEditingAnnounce = announce;
     this.editFormData = {
       title: announce.title,
       description: announce.description,
       category: announce.category,
       quantity: announce.quantity,
-      priceType: announce.priceType,
+      priceType: announce.priceType.toLowerCase(),
       priceValue: announce.priceValue,
+      locationAddr: announce.locationAddr,
+      latitude: announce.locationLat,
+      longitude: announce.locationLng,
+      expiresAt: announce.expiresAt ? announce.expiresAt.split('T')[0] : '',
     };
   }
-
   cancelEdit(): void {
     this.editingId = null;
+    this.currentEditingAnnounce = null;
     this.editFormData = {};
     this.errorMessage = null;
   }
 
+  onLocationSelectedEdit(location: { latitude: number; longitude: number; address: string }): void {
+    this.editFormData['locationAddr'] = location.address;
+    this.editFormData['latitude'] = location.latitude;
+    this.editFormData['longitude'] = location.longitude;
+  }
+
   saveEdit(announceId: string): void {
-    if (!this.editingId) return;
+    if (!this.editingId || !this.currentEditingAnnounce) return;
 
     this.isSubmitting = true;
     this.errorMessage = null;
 
-    this.itemService.updateItem(announceId, this.editFormData).subscribe({
+    // Map form data to API format
+    const priceTypeMap: { [key: string]: 'FREE' | 'UNIT' | 'BULK' } = {
+      'free': 'FREE',
+      'unit': 'UNIT',
+      'wholesale': 'BULK'
+    };
+
+    const updateData: any = {
+      title: this.editFormData['title'],
+      description: this.editFormData['description'],
+      category: this.editFormData['category'],
+      locationAddr: this.editFormData['locationAddr'],
+      locationLat: Number(this.editFormData['latitude']),
+      locationLng: Number(this.editFormData['longitude']),
+      quantity: Number(this.editFormData['quantity']),
+      priceType: priceTypeMap[this.editFormData['priceType']?.toLowerCase()] || 'FREE',
+      priceValue: Number(this.editFormData['priceValue']) || 0,
+      expiresAt: this.editFormData['expiresAt'] || undefined,
+      status: this.currentEditingAnnounce.status.toUpperCase(),
+    };
+
+    this.itemService.updateItem(announceId, updateData).subscribe({
       next: (updatedAnnounce) => {
         this.isSubmitting = false;
         this.announceUpdated.emit(updatedAnnounce);
         this.editingId = null;
+        this.currentEditingAnnounce = null;
         this.editFormData = {};
       },
       error: (error) => {
@@ -96,14 +142,12 @@ export class AnnounceListComponent implements OnInit {
 
   getStatusBadgeClass(status: string): string {
     switch (status?.toUpperCase()) {
-      case 'PENDING':
-        return 'badge-pending';
       case 'ACTIVE':
         return 'badge-active';
-      case 'COMPLETED':
-        return 'badge-completed';
       case 'EXPIRED':
         return 'badge-expired';
+      case 'UNAVAILABLE':
+        return 'badge-unavailable';
       default:
         return 'badge-default';
     }

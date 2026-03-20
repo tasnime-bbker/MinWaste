@@ -23,7 +23,7 @@ export class AnnounceHistoryPage implements OnInit {
   filterCategory: string = '';
   filterStatus: string = '';
   categories: string[] = [];
-  statuses: string[] = ['pending', 'expired', 'Unavailable'];
+  statuses: string[] = ['active', 'expired', 'Unavailable'];
 
   constructor(private itemService: ItemService) {}
 
@@ -59,7 +59,7 @@ export class AnnounceHistoryPage implements OnInit {
   applyFilters(): void {
     this.filteredAnnounces = this.announces.filter((announce) => {
       const matchCategory = !this.filterCategory || announce.category === this.filterCategory;
-      const matchStatus = !this.filterStatus || announce.status === this.filterStatus;
+      const matchStatus = !this.filterStatus || announce.status.toUpperCase() === this.filterStatus.toUpperCase();
       return matchCategory && matchStatus;
     });
   }

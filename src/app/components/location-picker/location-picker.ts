@@ -1,4 +1,4 @@
-import { Component, OnInit, Output, EventEmitter, ViewChild, ElementRef, OnDestroy } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter, ViewChild, ElementRef, OnDestroy, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import L from 'leaflet';
@@ -17,9 +17,12 @@ interface LocationData {
   templateUrl: './location-picker.html',
   styleUrls: ['./location-picker.css']
 })
-export class LocationPickerComponent implements OnInit, OnDestroy {
+export class LocationPickerComponent implements OnInit, OnDestroy, OnChanges {
   @ViewChild('mapContainer') mapContainer!: ElementRef;
   @Output() locationSelected = new EventEmitter<LocationData>();
+  @Input() initialLocation?: string;
+  @Input() initialLatitude?: number;
+  @Input() initialLongitude?: number;
 
   private map: L.Map | null = null;
   private marker: L.Marker | null = null;
@@ -38,7 +41,26 @@ export class LocationPickerComponent implements OnInit, OnDestroy {
   private readonly ZOOM_LEVEL = 13;
 
   ngOnInit(): void {
-    // Map will be initialized when expanded
+    // Initialize with input values if provided
+    this.initializeWithInputs();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['initialLocation'] || changes['initialLatitude'] || changes['initialLongitude']) {
+      this.initializeWithInputs();
+    }
+  }
+
+  private initializeWithInputs(): void {
+    if (this.initialLocation) {
+      this.selectedLocation = this.initialLocation;
+    }
+    if (this.initialLatitude !== undefined && this.initialLongitude !== undefined) {
+      this.selectedCoordinates = {
+        lat: this.initialLatitude,
+        lng: this.initialLongitude
+      };
+    }
   }
 
   toggleMap(): void {
@@ -58,8 +80,12 @@ export class LocationPickerComponent implements OnInit, OnDestroy {
     if (this.mapInitialized || !this.mapContainer) return;
 
     try {
+      // Use existing coordinates if available, otherwise default to Tunisia center
+      const initialLat = this.selectedCoordinates?.lat || this.DEFAULT_LAT;
+      const initialLng = this.selectedCoordinates?.lng || this.DEFAULT_LNG;
+
       this.map = L.map(this.mapContainer.nativeElement).setView(
-        [this.DEFAULT_LAT, this.DEFAULT_LNG],
+        [initialLat, initialLng],
         this.ZOOM_LEVEL
       );
 
@@ -174,6 +200,8 @@ export class LocationPickerComponent implements OnInit, OnDestroy {
   }
 
   closeMap(): void {
+    // Emit the location before closing
+    this.emitLocation();
     this.isExpanded = false;
     this.searchQuery = '';
     this.searchResults = [];
