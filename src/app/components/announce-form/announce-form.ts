@@ -1,13 +1,15 @@
 import { Component, OnInit, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { HttpClientModule } from '@angular/common/http';
 import { AnnounceFormData } from '../../models/models';
 import { LocationPickerComponent } from '../location-picker/location-picker';
+import { AiService } from '../../services/ai.service';
 
 @Component({
   selector: 'app-announce-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LocationPickerComponent],
+  imports: [CommonModule, ReactiveFormsModule, HttpClientModule, LocationPickerComponent],
   templateUrl: './announce-form.html',
   styleUrl: './announce-form.css',
 })
@@ -20,6 +22,8 @@ export class AnnounceFormComponent implements OnInit {
   isDragActive = false;
   selectedFile: File | null = null;
   selectedLocation: { latitude: number; longitude: number; address: string } | null = null;
+  isCorrectingDescription = false;
+  descriptionCorrectionError: string | null = null;
   private readonly MAX_FILE_SIZE = 10 * 1024 * 1024;
   private readonly ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
   categories = [
@@ -33,7 +37,7 @@ export class AnnounceFormComponent implements OnInit {
     'Other',
   ];
 
-  constructor(private fb: FormBuilder) {}
+  constructor(private fb: FormBuilder, private aiService: AiService) {}
 
   ngOnInit(): void {
     this.initializeForm();
@@ -176,6 +180,43 @@ export class AnnounceFormComponent implements OnInit {
 
   get isOtherCategory(): boolean {
     return this.form.get('category')?.value === 'Other';
+  }
+
+  /**
+   * Send the description to the AI service for improvement
+   */
+  correctDescription(): void {
+    const descriptionControl = this.form.get('description');
+    const description = descriptionControl?.value?.trim();
+
+    if (!description) {
+      this.descriptionCorrectionError = 'Please enter a description first.';
+      return;
+    }
+
+    if (description.length < 10) {
+      this.descriptionCorrectionError = 'Description must be at least 10 characters.';
+      return;
+    }
+
+    this.isCorrectingDescription = true;
+    this.descriptionCorrectionError = null;
+
+    this.aiService.correctDescription(description).subscribe({
+      next: (response) => {
+        const correctedText = response.corrected?.trim();
+        if (correctedText) {
+          descriptionControl?.setValue(correctedText);
+          descriptionControl?.markAsTouched();
+        }
+        this.isCorrectingDescription = false;
+      },
+      error: (error) => {
+        this.descriptionCorrectionError = error.message || 'Failed to correct description';
+        this.isCorrectingDescription = false;
+        console.error('Description correction error:', error);
+      }
+    });
   }
 
   getErrorMessage(fieldName: string): string {

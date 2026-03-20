@@ -34,17 +34,52 @@
           <svg class="label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
           Description *
         </label>
-        <textarea
-          id="description"
-          formControlName="description"
-          placeholder="Describe condition, features, and any issues..."
-          class="form-control textarea"
-          rows="3"
-          maxlength="500"
-          [class.error]="form.get('description')?.invalid && form.get('description')?.touched"
-        ></textarea>
+        <div class="description-container">
+          <textarea
+            id="description"
+            formControlName="description"
+            placeholder="Describe condition, features, and any issues..."
+            class="form-control textarea"
+            rows="3"
+            maxlength="500"
+            [class.error]="form.get('description')?.invalid && form.get('description')?.touched"
+          ></textarea>
+          <!-- AI Correction Button (Floating) -->
+          <button
+            type="button"
+            class="ai-correction-btn"
+            title="Improve description with AI ✨"
+            (click)="correctDescription()"
+            [disabled]="isCorrectingDescription"
+            [class.loading]="isCorrectingDescription"
+          >
+            <svg *ngIf="!isCorrectingDescription" class="ai-icon" viewBox="0 0 24 24" fill="currentColor">
+              <!-- Gemini-style sparkle icon with green gradient -->
+              <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="url(#greenSparkle)"/>
+              <defs>
+                <linearGradient id="greenSparkle" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color:#228b68;stop-opacity:1" />
+                  <stop offset="50%" style="stop-color:#20a568;stop-opacity:1" />
+                  <stop offset="100%" style="stop-color:#1a7552;stop-opacity:1" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <svg *ngIf="isCorrectingDescription" class="spinner" viewBox="0 0 50 50">
+              <circle cx="25" cy="25" r="20" fill="none" stroke="url(#greenSpinner)" stroke-width="4" stroke-dasharray="80 120"></circle>
+              <defs>
+                <linearGradient id="greenSpinner" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color:#228b68;stop-opacity:1" />
+                  <stop offset="100%" style="stop-color:#20a568;stop-opacity:1" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </button>
+        </div>
         <span class="error-message" *ngIf="form.get('description')?.invalid && form.get('description')?.touched">
           {{ getErrorMessage('description') }}
+        </span>
+        <span class="error-message ai-error" *ngIf="descriptionCorrectionError">
+          {{ descriptionCorrectionError }}
         </span>
       </div>
     </div>
