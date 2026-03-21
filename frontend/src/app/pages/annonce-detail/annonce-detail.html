@@ -1,0 +1,89 @@
+<app-nav-bar></app-nav-bar>
+
+<div class="annonce-detail-page">
+  @if (isLoading) {
+    <div class="status-message">Loading annonce details...</div>
+  } @else if (error) {
+    <div class="status-message error">{{ error }}</div>
+  } @else if (annonce) {
+    <article class="post-layout">
+      <main class="post-main">
+        <header class="post-header">
+          <div class="owner-avatar">{{ ('Owner #' + annonce.ownerId).charAt(0).toUpperCase() }}</div>
+          <div class="owner-meta">
+            <p class="owner-name">Owner #{{ annonce.ownerId }}</p>
+            <p class="post-time">Posted {{ getTimeAgo(annonce.createdAt) }} · {{ annonce.createdAt | date: 'medium' }}</p>
+          </div>
+          <span class="status-chip" [ngClass]="getStatusClass(annonce)">
+            {{ getStatusLabel(getEffectiveStatus(annonce)) }}
+          </span>
+        </header>
+
+        <div
+          class="hero-image-wrap"
+          [style.background-image]="'linear-gradient(135deg, #ecfdf3, #f3f4f6), url(' + getSelectedPhoto() + ')'"
+        >
+          <img [src]="getSelectedPhoto()" [alt]="annonce.title" />
+        </div>
+
+        @if (annonce.photos && annonce.photos.length > 1) {
+          <div class="gallery-strip">
+            @for (photo of annonce.photos; track $index) {
+              <button
+                type="button"
+                class="thumb"
+                [class.active]="selectedPhotoIndex === $index"
+                (click)="selectPhoto($index)"
+              >
+                <img [src]="photo" [alt]="annonce.title + ' photo ' + ($index + 1)" />
+              </button>
+            }
+          </div>
+        }
+
+        <section class="post-content">
+          <p class="category">{{ annonce.category || 'Annonce' }}</p>
+          <h1>{{ annonce.title }}</h1>
+
+          <p class="description">{{ annonce.description || 'No description provided for this annonce.' }}</p>
+
+          <div class="quick-meta">
+            @if (annonce.location?.addr) {
+              <span class="meta-chip">📍 {{ annonce.location?.addr }}</span>
+            }
+            <span class="meta-chip">📦 Qty: {{ annonce.quantity ?? 1 }}</span>
+            @if (annonce.expiresAt) {
+              <span class="meta-chip">⏳ Expires {{ annonce.expiresAt | date: 'mediumDate' }}</span>
+            }
+          </div>
+        </section>
+      </main>
+
+      <aside class="post-aside">
+        <section class="panel">
+          <h2>Price & Action</h2>
+          <div class="price-block">
+            @if (annonce.priceType === 'FREE' || annonce.priceType === 'free') {
+              <p class="value">Free</p>
+            } @else {
+              <p class="value">{{ annonce.priceAmount | number: '1.2-2' }} DT</p>
+              <p class="sub">{{ getPriceLabel(annonce.priceType) }}</p>
+            }
+          </div>
+
+          <div class="action-stack">
+            <button type="button" class="btn-order" (click)="orderAnnonce()">Order now</button>
+            <button type="button" class="btn-contact" (click)="contactOwner()">Contact owner</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Owner</h2>
+          <ul>
+            <li><span>Owner ID</span><strong>{{ annonce.ownerId }}</strong></li>
+          </ul>
+        </section>
+      </aside>
+    </article>
+  }
+</div>

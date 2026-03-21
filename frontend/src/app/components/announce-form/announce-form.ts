@@ -59,7 +59,7 @@ export class AnnounceFormComponent implements OnInit {
     });
 
     // Update price field validation based on priceType
-    this.form.get('priceType')?.valueChanges.subscribe((value) => {
+    this.form.get('priceType')?.valueChanges.subscribe((value: string) => {
       const priceControl = this.form.get('price');
 
       priceControl?.reset();
@@ -203,7 +203,7 @@ export class AnnounceFormComponent implements OnInit {
     this.descriptionCorrectionError = null;
 
     this.aiService.correctDescription(description).subscribe({
-      next: (response) => {
+      next: (response: any) => {
         const correctedText = response.corrected?.trim();
         if (correctedText) {
           descriptionControl?.setValue(correctedText);
@@ -211,7 +211,7 @@ export class AnnounceFormComponent implements OnInit {
         }
         this.isCorrectingDescription = false;
       },
-      error: (error) => {
+      error: (error: any) => {
         this.descriptionCorrectionError = error.message || 'Failed to correct description';
         this.isCorrectingDescription = false;
         console.error('Description correction error:', error);

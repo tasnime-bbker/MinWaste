@@ -41,7 +41,7 @@ export class AiService {
       request
     ).pipe(
       timeout(this.requestTimeout),
-      catchError((error) => this.handleError(error))
+      catchError((error: any) => this.handleError(error))
     );
   }
 

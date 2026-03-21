@@ -1,0 +1,113 @@
+node_modules/
+.env
+*.log
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+*.temp
+
+# Environment files
+.env.local
+.env.production
+.env.staging
+
+# Logs
+logs/
+
+# Coverage
+coverage/
+*.lcov
+
+# Build artifacts
+dist/
+build/
+
+# Miscellaneous
+*.bak
+*.backup
+
+
+**/node_modules/
+**/dist/
+**/.dart_tool/
+**/build/
+**/.idea/
+.env
+
+
+
+# ========================
+# Node / Backend / Frontend
+# ========================
+node_modules/
+**/node_modules/
+
+dist/
+**/dist/
+
+build/
+**/build/
+
+.angular/
+**/.angular/
+
+# ========================
+# Environment variables
+# ========================
+.env
+.env.*
+!.env.example
+
+# ========================
+# Logs
+# ========================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ========================
+# Coverage
+# ========================
+coverage/
+*.lcov
+
+# ========================
+# IDE / Editors
+# ========================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ========================
+# OS
+# ========================
+.DS_Store
+Thumbs.db
+
+# ========================
+# Temporary
+# ========================
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# ========================
+# Flutter leftovers (au cas où)
+# ========================
+**/.dart_tool/
