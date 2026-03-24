@@ -38,6 +38,15 @@ export class Owner {
 
   @Field(() => [String], { nullable: true })
   badges?: string[];
+
+  @Field(() => Float, { nullable: true })
+  stars?: number;
+
+  @Field(() => Int, { nullable: true })
+  starsCount?: number;
+
+  @Field(() => [String], { nullable: true })
+  sellerComments?: string[];
 }
 
 @ObjectType()

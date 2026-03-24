@@ -39,6 +39,9 @@ model User {
   email             String    @unique @db.VarChar(255)
   displayName       String    @map("display_name") @db.VarChar(150)
   phone             String?   @db.VarChar(30)
+  stars             Float     @default(0)
+  starsCount        Int       @default(0) @map("stars_count")
+  sellerComments    String[]  @default([]) @map("seller_comments") @db.Text
   
   role              UserRole  @default(user)
   points            Int?      @default(0)
@@ -48,8 +51,42 @@ model User {
   createdAt         DateTime  @default(now()) @map("created_at")
   
   annonces          Annonce[]
+  conversationsOne  Conversation[] @relation("ConversationParticipantOne")
+  conversationsTwo  Conversation[] @relation("ConversationParticipantTwo")
+  sentMessages      PrivateMessage[] @relation("PrivateMessageSender")
 
   @@map("users")
+}
+
+model Conversation {
+  id               Int      @id @default(autoincrement())
+  participantOneId Int      @map("participant_one_id")
+  participantTwoId Int      @map("participant_two_id")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  participantOne   User     @relation("ConversationParticipantOne", fields: [participantOneId], references: [id], onDelete: Cascade)
+  participantTwo   User     @relation("ConversationParticipantTwo", fields: [participantTwoId], references: [id], onDelete: Cascade)
+  messages         PrivateMessage[]
+
+  @@unique([participantOneId, participantTwoId])
+  @@index([participantOneId, participantTwoId])
+  @@map("conversations")
+}
+
+model PrivateMessage {
+  id             Int          @id @default(autoincrement())
+  conversationId Int          @map("conversation_id")
+  senderId       Int          @map("sender_id")
+  text           String       @db.Text
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation("PrivateMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+  @@map("private_messages")
 }
 
 enum AnnonceStatus {

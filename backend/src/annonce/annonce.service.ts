@@ -4,7 +4,34 @@ import { AnnonceStatus } from '@prisma/client';
 
 @Injectable()
 export class AnnonceService {
+  private ensureOwnerReputationSchemaPromise: Promise<void> | null = null;
+
   constructor(private prisma: PrismaService) {}
+
+  private async ensureOwnerReputationSchemaReady(): Promise<void> {
+    if (this.ensureOwnerReputationSchemaPromise) {
+      return this.ensureOwnerReputationSchemaPromise;
+    }
+
+    this.ensureOwnerReputationSchemaPromise = (async () => {
+      await this.prisma.$executeRawUnsafe(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS stars DOUBLE PRECISION NOT NULL DEFAULT 0;
+      `);
+
+      await this.prisma.$executeRawUnsafe(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS stars_count INTEGER NOT NULL DEFAULT 0;
+      `);
+
+      await this.prisma.$executeRawUnsafe(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS seller_comments TEXT[] NOT NULL DEFAULT '{}';
+      `);
+    })();
+
+    return this.ensureOwnerReputationSchemaPromise;
+  }
 
   private transformAnnonce(annonce: any) {
     if (!annonce) return null;
@@ -16,6 +43,8 @@ export class AnnonceService {
   }
 
   async findAll() {
+    await this.ensureOwnerReputationSchemaReady();
+
     const annonces = await this.prisma.annonce.findMany({
       include: {
         owner: {
@@ -25,6 +54,9 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
+            stars: true,
+            starsCount: true,
+            sellerComments: true,
           },
         },
       },
@@ -36,6 +68,8 @@ export class AnnonceService {
   }
 
   async findOne(id: number) {
+    await this.ensureOwnerReputationSchemaReady();
+
     const annonce = await this.prisma.annonce.findUnique({
       where: { id },
       include: {
@@ -46,6 +80,9 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
+            stars: true,
+            starsCount: true,
+            sellerComments: true,
           },
         },
       },
@@ -54,6 +91,8 @@ export class AnnonceService {
   }
 
   async findByCategory(category: string) {
+    await this.ensureOwnerReputationSchemaReady();
+
     const annonces = await this.prisma.annonce.findMany({
       where: { category },
       include: {
@@ -64,6 +103,9 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
+            stars: true,
+            starsCount: true,
+            sellerComments: true,
           },
         },
       },
@@ -75,6 +117,8 @@ export class AnnonceService {
   }
 
   async findByStatus(status: AnnonceStatus) {
+    await this.ensureOwnerReputationSchemaReady();
+
     const annonces = await this.prisma.annonce.findMany({
       where: { status },
       include: {
@@ -85,6 +129,9 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
+            stars: true,
+            starsCount: true,
+            sellerComments: true,
           },
         },
       },
@@ -96,6 +143,8 @@ export class AnnonceService {
   }
 
   async findByOwnerId(ownerId: number) {
+    await this.ensureOwnerReputationSchemaReady();
+
     const annonces = await this.prisma.annonce.findMany({
       where: { ownerId },
       include: {
@@ -106,6 +155,9 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
+            stars: true,
+            starsCount: true,
+            sellerComments: true,
           },
         },
       },

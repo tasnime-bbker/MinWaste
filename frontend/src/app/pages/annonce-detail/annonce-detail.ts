@@ -153,6 +153,32 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     return labels[priceType.toLowerCase()] ?? priceType;
   }
 
+  getStarIcons(stars?: number): string[] {
+    const normalized = Math.max(0, Math.min(5, Number(stars ?? 0)));
+    const fullStars = Math.floor(normalized);
+    const hasHalfStar = normalized - fullStars >= 0.5;
+    const icons: string[] = [];
+
+    for (let index = 0; index < fullStars; index += 1) {
+      icons.push('★');
+    }
+
+    if (hasHalfStar) {
+      icons.push('⯨');
+    }
+
+    while (icons.length < 5) {
+      icons.push('☆');
+    }
+
+    return icons;
+  }
+
+  getFormattedStars(stars?: number): string {
+    const normalized = Math.max(0, Math.min(5, Number(stars ?? 0)));
+    return normalized.toFixed(1);
+  }
+
   getFraudLevel(fraudScore?: number): string {
     if (fraudScore === undefined || fraudScore === null) {
       return 'Unknown';
@@ -184,9 +210,7 @@ export class AnnonceDetail implements OnInit, OnDestroy {
 
     this.router.navigate(['/messages'], {
       queryParams: {
-        action: 'order',
-        annonceId: this.annonce.id,
-        ownerId: this.annonce.ownerId,
+        recipientId: this.annonce.ownerId,
       },
     });
   }
@@ -196,19 +220,9 @@ export class AnnonceDetail implements OnInit, OnDestroy {
       return;
     }
 
-    const ownerEmail = this.annonce.owner?.email;
-    if (ownerEmail) {
-      const subject = encodeURIComponent(`About annonce #${this.annonce.id}: ${this.annonce.title}`);
-      const body = encodeURIComponent('Hi, I am interested in your annonce.');
-      window.location.href = `mailto:${ownerEmail}?subject=${subject}&body=${body}`;
-      return;
-    }
-
     this.router.navigate(['/messages'], {
       queryParams: {
-        action: 'contact',
-        annonceId: this.annonce.id,
-        ownerId: this.annonce.ownerId,
+        recipientId: this.annonce.ownerId,
       },
     });
   }

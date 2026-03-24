@@ -5,6 +5,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AnnonceModule } from './annonce/annonce.module';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { AnnonceModule } from './annonce/annonce.module';
     }),
     PrismaModule,
     AnnonceModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [AppService],

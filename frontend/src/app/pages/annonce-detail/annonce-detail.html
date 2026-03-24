@@ -82,7 +82,7 @@
 
           <div class="action-stack">
             <button type="button" class="btn-order" (click)="orderAnnonce()">Order now</button>
-            <button type="button" class="btn-contact" (click)="contactOwner()">Contact owner</button>
+            <button type="button" class="btn-contact" (click)="contactOwner()">Connect with seller</button>
           </div>
         </section>
 
@@ -93,6 +93,23 @@
             <li><span>Owner Email</span><strong>{{ annonce.owner?.email || 'Not provided' }}</strong></li>
             <li><span>Owner Points</span><strong>{{ annonce.owner?.points ?? 0 }}</strong></li>
           </ul>
+
+          <div class="seller-rating-card">
+            <div class="seller-rating-head">
+              <p class="seller-rating-label">Seller rating</p>
+              <strong>{{ getFormattedStars(annonce.owner?.stars) }}/5</strong>
+            </div>
+
+            <div class="seller-stars" aria-label="Seller stars">
+              @for (star of getStarIcons(annonce.owner?.stars); track $index) {
+                <span [class.filled]="star !== '☆'">{{ star }}</span>
+              }
+            </div>
+
+            <p class="seller-rating-meta">
+              {{ annonce.owner?.starsCount ?? 0 }} people starred this seller
+            </p>
+          </div>
 
           <div class="trust-meter">
             <p class="trust-title">Trust score</p>
@@ -111,6 +128,19 @@
               }
             </div>
           }
+
+          <div class="seller-comments">
+            <p class="seller-comments-title">Seller comments</p>
+            @if (annonce.owner?.sellerComments && annonce.owner?.sellerComments?.length) {
+              <ul class="seller-comments-list">
+                @for (comment of annonce.owner?.sellerComments; track comment) {
+                  <li>{{ comment }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="seller-comments-empty">No comments yet.</p>
+            }
+          </div>
         </section>
       </aside>
     </article>
