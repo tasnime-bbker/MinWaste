@@ -119,6 +119,20 @@
             background: #f8f9fa;
           }
 
+          &.admin-row {
+            background: linear-gradient(90deg, #fff5e6 0%, #fff9f0 100%);
+            border-left: 4px solid #f39c12;
+            font-weight: 600;
+
+            &:hover {
+              background: linear-gradient(90deg, #ffe8cc 0%, #fff3e0 100%);
+            }
+
+            td {
+              color: #d68910;
+            }
+          }
+
           td {
             padding: 1.2rem;
             color: #2c3e50;
@@ -140,6 +154,19 @@
                 justify-content: center;
                 font-weight: 700;
                 font-size: 0.9rem;
+              }
+
+              .admin-badge {
+                display: inline-block;
+                background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+                color: white;
+                padding: 0.3rem 0.6rem;
+                border-radius: 4px;
+                font-size: 0.75rem;
+                font-weight: 700;
+                letter-spacing: 0.5px;
+                margin-left: 0.5rem;
+                box-shadow: 0 2px 4px rgba(243, 156, 18, 0.3);
               }
             }
 

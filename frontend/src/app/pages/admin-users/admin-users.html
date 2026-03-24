@@ -61,10 +61,13 @@
         </thead>
         <tbody>
           @for (user of filteredUsers; track user.id) {
-            <tr>
+            <tr [class.admin-row]="user.role === 'admin'">
               <td class="user-name">
                 <span class="avatar">{{ user.name.charAt(0).toUpperCase() }}</span>
                 {{ user.name }}
+                @if (user.role === 'admin') {
+                  <span class="admin-badge" title="Admin user"> ADMIN</span>
+                }
               </td>
               <td class="user-email">{{ user.email }}</td>
               <td>
