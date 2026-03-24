@@ -172,3 +172,11 @@
   (badgeCreated)="onBadgeCreated()"
   (closed)="closeCreateBadgeForm()"
 ></app-create-badge-form>
+
+<!-- Edit Badge Form Modal -->
+<app-edit-badge-form
+  [isVisible]="showEditBadgeForm"
+  [badge]="selectedBadgeForEdit"
+  (badgeUpdated)="onBadgeUpdated()"
+  (closed)="closeEditBadgeForm()"
+></app-edit-badge-form>

@@ -2,6 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CreateBadgeFormComponent } from '../../components/create-badge-form/create-badge-form';
+import { EditBadgeFormComponent } from '../../components/edit-badge-form/edit-badge-form';
 import { BadgeAdminService, Badge } from '../../services/badge-admin.service';
 
 interface Leaderboard {
@@ -104,7 +105,7 @@ const MOCK_LEADERBOARD: Leaderboard[] = [
 @Component({
   selector: 'app-admin-gamification',
   standalone: true,
-  imports: [CommonModule, FormsModule, CreateBadgeFormComponent],
+  imports: [CommonModule, FormsModule, CreateBadgeFormComponent, EditBadgeFormComponent],
   templateUrl: './admin-gamification.html',
   styleUrl: './admin-gamification.scss'
 })
@@ -116,6 +117,8 @@ export class AdminGamification implements OnInit {
   averagePoints = signal(0);
   activeTab = signal<'overview' | 'badges' | 'leaderboard'>('overview');
   showCreateBadgeForm = signal(false);
+  showEditBadgeForm = signal(false);
+  selectedBadgeForEdit = signal<Badge | null>(null);
 
   constructor(private badgeService: BadgeAdminService) {}
 
@@ -175,9 +178,11 @@ export class AdminGamification implements OnInit {
   }
 
   editBadge(id: string): void {
-    // This would open a modal for editing
-    console.log('Edit badge:', id);
-    alert('Edit mode for badge: ' + id);
+    const badge = this.badges().find(b => b.id === id);
+    if (badge) {
+      this.selectedBadgeForEdit.set(badge);
+      this.showEditBadgeForm.set(true);
+    }
   }
 
   openCreateBadgeForm(): void {
@@ -189,6 +194,15 @@ export class AdminGamification implements OnInit {
   }
 
   onBadgeCreated(): void {
+    this.loadGamificationData();
+  }
+
+  closeEditBadgeForm(): void {
+    this.showEditBadgeForm.set(false);
+    this.selectedBadgeForEdit.set(null);
+  }
+
+  onBadgeUpdated(): void {
     this.loadGamificationData();
   }
 }
