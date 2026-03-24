@@ -12,6 +12,11 @@ enum Role {
   ADMIN
 }
 
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
 enum ItemStatus {
   EXPIRED
   ACTIVE
@@ -38,12 +43,14 @@ model User {
   displayName String?
   phone       String?
   role        Role     @default(USER)
+  status      UserStatus @default(ACTIVE)
 
   points      Int      @default(0)
   badges      Json     @default("[]")
   fraudScore  Float    @default(0)
 
   createdAt   DateTime @default(now())
+  deletedAt   DateTime?
 
   items       Item[]      @relation("OwnerItems")
   receivedTx  Transaction[] @relation("ReceiverTx")

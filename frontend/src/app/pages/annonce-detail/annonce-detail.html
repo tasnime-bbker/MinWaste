@@ -51,7 +51,7 @@
             @if (annonce.location?.addr) {
               <span class="meta-chip">📍 {{ annonce.location?.addr }}</span>
             }
-            <span class="meta-chip">📦 Qty: {{ annonce.quantity ?? 1 }}</span>
+            <span class="meta-chip">📦 Qty: {{ annonce.quantity }}</span>
             @if (annonce.expiresAt) {
               <span class="meta-chip">⏳ Expires {{ annonce.expiresAt | date: 'mediumDate' }}</span>
             }

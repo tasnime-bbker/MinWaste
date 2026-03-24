@@ -1,7 +1,6 @@
 import { Resolver, Query, Args } from '@nestjs/graphql';
 import { AnnonceService } from './annonce.service';
-import { Item } from './annonce.entity';
-import { ItemStatus } from '@prisma/client';
+import { Item, ItemStatus } from './annonce.entity';
 
 @Resolver(() => Item)
 export class AnnonceResolver {

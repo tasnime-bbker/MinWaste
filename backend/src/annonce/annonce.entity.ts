@@ -1,7 +1,19 @@
 import { ObjectType, Field, Float, Int, registerEnumType } from '@nestjs/graphql';
-import { ItemStatus, PriceType } from '@prisma/client';
 
-// Register Prisma enums for GraphQL
+// Define enums locally
+export enum ItemStatus {
+  EXPIRED = 'EXPIRED',
+  ACTIVE = 'ACTIVE',
+  UNAVAILABLE = 'UNAVAILABLE',
+}
+
+export enum PriceType {
+  FREE = 'FREE',
+  UNIT = 'UNIT',
+  BULK = 'BULK',
+}
+
+// Register enums for GraphQL
 registerEnumType(ItemStatus, {
   name: 'ItemStatus',
 });

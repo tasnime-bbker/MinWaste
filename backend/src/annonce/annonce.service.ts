@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { ItemStatus } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class AnnonceService {
@@ -8,8 +7,10 @@ export class AnnonceService {
 
   private transformItem(item: any) {
     if (!item) return null;
+    const { owner, ...itemData } = item;
     return {
-      ...item,
+      ...itemData,
+      ownerName: owner?.displayName || 'Unknown',
       fraudScore: item.fraudScore ? parseFloat(item.fraudScore.toString()) : null,
       priceValue: item.priceValue ? parseFloat(item.priceValue.toString()) : null,
     };
@@ -74,7 +75,7 @@ export class AnnonceService {
     return items.map(item => this.transformItem(item));
   }
 
-  async findByStatus(status: ItemStatus) {
+  async findByStatus(status: any) {
     const items = await this.prisma.item.findMany({
       where: { status },
       include: {
