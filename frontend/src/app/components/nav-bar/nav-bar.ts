@@ -14,8 +14,9 @@ export class NavBar {
   navItems = [
     { label: 'Home', route: '/', icon: 'home' },
     { label: 'Buy', route: '/buy', icon: 'buy' },
+    { label: 'History', route: '/announce-history', icon: 'history' },
     { label: 'Map', route: '/map', icon: 'map' },
-    { label: 'Sell', route: '/sell', icon: 'add' },
+    { label: 'Create', route: '/create-announce', icon: 'add' },
     { label: 'Messages', route: '/messages', icon: 'message' }
   ];
 
@@ -29,6 +30,7 @@ export class NavBar {
       buy: '🛒',
       map: '🗺️',
       add: '➕',
+      history: '📋',
       message: '💬',
       profile: '👤',
       settings: '⚙️',

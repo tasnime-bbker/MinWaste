@@ -36,9 +36,13 @@ export class AnnounceHistoryPage implements OnInit {
     this.errorMessage = null;
     this.emptyMessage = null;
 
+    const userId = localStorage.getItem('userId');
+    console.log('📋 Announce History - userId from localStorage:', userId);
+
     this.itemService.getUserAnnounces().subscribe({
       next: (data) => {
         this.isLoading = false;
+        console.log('📋 Announce History - Fetched announcements:', data);
         if (data.length === 0) {
           this.emptyMessage = 'You have no announcements yet. Create one now!';
         } else {
@@ -50,7 +54,7 @@ export class AnnounceHistoryPage implements OnInit {
       },
       error: (error) => {
         this.isLoading = false;
-        console.error('Error loading announcements:', error);
+        console.error('❌ Error loading announcements:', error);
         this.errorMessage = 'Failed to load your announcements. Please try again.';
       },
     });

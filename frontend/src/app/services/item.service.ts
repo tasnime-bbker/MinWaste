@@ -61,7 +61,7 @@ export class ItemService {
     let priceValue = formData.priceType === 'free' ? 0 : (formData.price || 0);
 
     // Get ownerId from localStorage (assuming user is logged in and userId is stored)
-    const ownerId = localStorage.getItem('userId') || 'test-user-123';
+    const ownerId = localStorage.getItem('userId') || 'user-1';
 
     // Create FormData to send file and other data
     const httpFormData = new FormData();
@@ -108,10 +108,10 @@ export class ItemService {
    * Get all announces created by the current user
    */
   getUserAnnounces(): Observable<ItemResponse[]> {
-    const ownerId = localStorage.getItem('userId') || 'd4e5f6g7-h8i9-40j1-k2l3-m4n5o6p7q8r9';
-    return this.http.get<ItemResponse[]>(
-      `${this.apiService.getItemsEndpoint()}/owner/${ownerId}`
-    );
+    const ownerId = localStorage.getItem('userId') || 'user-1';
+    const endpoint = `${this.apiService.getItemsEndpoint()}/owner/${ownerId}`;
+    console.log('📋 Fetching user announces from:', endpoint);
+    return this.http.get<ItemResponse[]>(endpoint);
   }
 
 

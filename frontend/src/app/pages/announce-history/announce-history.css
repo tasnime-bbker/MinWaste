@@ -4,6 +4,15 @@
   padding: clamp(1rem, 3vw, 2rem) clamp(0.5rem, 2vw, 1rem);
   position: relative;
   overflow-x: hidden;
+  margin-top: 70px;
+  padding-bottom: 100px;
+}
+
+@media (max-width: 768px) {
+  .announce-history-container {
+    margin-top: 0;
+    padding-bottom: 150px;
+  }
 }
 
 .announce-history-container::before {
