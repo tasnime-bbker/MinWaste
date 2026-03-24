@@ -23,18 +23,7 @@ export class ItemService {
     return dateString;
   }
 
-  private enrichItemWithPhotoUrls(item: any) {
-    if (item && Array.isArray(item.photos)) {
-      item.photos = item.photos.map((blobName: string) =>
-        this.azureStorageService.getPhotoUrl(blobName),
-      );
-    }
-    return item;
-  }
 
-  private enrichItemsWithPhotoUrls(items: any[]) {
-    return items.map((item) => this.enrichItemWithPhotoUrls(item));
-  }
 
   async create(createItemDto: CreateItemDto, photoBlobName?: string | null) {
     if (!createItemDto.ownerId) {
@@ -71,7 +60,7 @@ export class ItemService {
       },
     });
 
-    return this.enrichItemWithPhotoUrls(item);
+    return item;
   }
 
   async findAll() {
@@ -92,7 +81,7 @@ export class ItemService {
         },
       },
     });
-    return this.enrichItemsWithPhotoUrls(items);
+    return items;
   }
 
   async findOne(id: string) {
@@ -113,7 +102,7 @@ export class ItemService {
       throw new NotFoundException(`Item with ID ${id} not found`);
     }
 
-    return this.enrichItemWithPhotoUrls(item);
+    return item;
   }
 
   async findByOwner(ownerId: string) {
@@ -123,7 +112,7 @@ export class ItemService {
         transactions: true,
       },
     });
-    return this.enrichItemsWithPhotoUrls(items);
+    return items;
   }
 
   async update(id: string, updateItemDto: UpdateItemDto) {
@@ -149,7 +138,7 @@ export class ItemService {
       },
     });
 
-    return this.enrichItemWithPhotoUrls(updatedItem);
+    return updatedItem;
   }
 
   async remove(id: string) {
@@ -189,6 +178,6 @@ export class ItemService {
       },
     });
 
-    return this.enrichItemWithPhotoUrls(updatedItem);
+    return updatedItem;
   }
 }

@@ -60,8 +60,43 @@ export class AzureStorageService {
     }
   }
 
-  getPhotoUrl(blobName: string): string {
-    const baseUrl = process.env.NEXT_PUBLIC_AZURE_STORAGE_BASE_URL;
-    return `${baseUrl}/${blobName}`;
+  async downloadPhoto(blobName: string): Promise<Buffer> {
+    try {
+      if (!blobName) {
+        throw new BadRequestException('Blob name is required');
+      }
+
+      const containerClient = this.blobServiceClient.getContainerClient(
+        this.containerName,
+      );
+      const blockBlobClient = containerClient.getBlockBlobClient(blobName);
+
+      const downloadBlockBlobResponse = await blockBlobClient.download();
+      return downloadBlockBlobResponse.readableStreamBody
+        ? await this.streamToBuffer(downloadBlockBlobResponse.readableStreamBody)
+        : Buffer.alloc(0);
+    } catch (error: any) {
+      // Handle 404 - blob not found
+      if (error?.details?.errorCode === 'BlobNotFound' || error?.statusCode === 404) {
+        console.warn(`Blob not found: ${blobName}`);
+        throw new BadRequestException(`Photo not found: ${blobName}`);
+      }
+      
+      console.error('Error downloading blob:', error);
+      throw new BadRequestException('Failed to download photo');
+    }
+  }
+
+  private async streamToBuffer(readableStream: any): Promise<Buffer> {
+    return new Promise((resolve, reject) => {
+      const chunks: Buffer[] = [];
+      readableStream.on('data', (data: Buffer) => {
+        chunks.push(data);
+      });
+      readableStream.on('end', () => {
+        resolve(Buffer.concat(chunks));
+      });
+      readableStream.on('error', reject);
+    });
   }
 }

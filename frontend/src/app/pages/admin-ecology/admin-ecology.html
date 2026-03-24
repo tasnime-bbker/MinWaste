@@ -7,63 +7,6 @@
   @if (isLoading()) {
     <div class="loading">Loading ecology data...</div>
   } @else {
-    <!-- Top Statistics Cards -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-icon">🌍</div>
-        <div class="stat-content">
-          <h3>CO2 Saved</h3>
-          <p class="stat-value">{{ totalCo2Saved() }} <span class="unit">kg</span></p>
-          <p class="stat-desc">Carbon emissions prevented</p>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon">🍎</div>
-        <div class="stat-content">
-          <h3>Food Saved</h3>
-          <p class="stat-value">{{ totalFoodSaved() }} <span class="unit">kg</span></p>
-          <p class="stat-desc">Food waste prevented</p>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon">💧</div>
-        <div class="stat-content">
-          <h3>Water Conserved</h3>
-          <p class="stat-value">{{ totalWaterSaved() }} <span class="unit">L</span></p>
-          <p class="stat-desc">Water saved through reuse</p>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon">⚡</div>
-        <div class="stat-content">
-          <h3>Energy Reduced</h3>
-          <p class="stat-value">{{ totalEnergySaved() }} <span class="unit">kWh</span></p>
-          <p class="stat-desc">Energy consumption avoided</p>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon">♻️</div>
-        <div class="stat-content">
-          <h3>Waste Diverted</h3>
-          <p class="stat-value">{{ totalWasteReduced() }} <span class="unit">kg</span></p>
-          <p class="stat-desc">Items kept from landfill</p>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon">👥</div>
-        <div class="stat-content">
-          <h3>Active Users</h3>
-          <p class="stat-value">{{ totalUsers() }}</p>
-          <p class="stat-desc">Contributing to sustainability</p>
-        </div>
-      </div>
-    </div>
-
     <!-- Metrics Section -->
     <div class="metrics-section">
       <h2>Key Environmental Metrics</h2>

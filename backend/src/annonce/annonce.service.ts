@@ -7,12 +7,27 @@ export class AnnonceService {
 
   private transformItem(item: any) {
     if (!item) return null;
-    const { owner, ...itemData } = item;
+    const { owner, photos, ...itemData } = item;
+    
+    // Parse photos JSON - stored as array of blob names
+    let photoArray: string[] = [];
+    if (photos) {
+      try {
+        photoArray = typeof photos === 'string' ? JSON.parse(photos) : photos;
+        if (!Array.isArray(photoArray)) {
+          photoArray = [];
+        }
+      } catch (e) {
+        photoArray = [];
+      }
+    }
+
     return {
       ...itemData,
       ownerName: owner?.displayName || 'Unknown',
       fraudScore: item.fraudScore ? parseFloat(item.fraudScore.toString()) : null,
       priceValue: item.priceValue ? parseFloat(item.priceValue.toString()) : null,
+      photos: photoArray, // Array of blob names - frontend uses /api/storage/photos/{blobName}
     };
   }
 

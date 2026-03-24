@@ -19,6 +19,7 @@ export interface ItemResponse {
   status: string;
   ownerId: string;
   createdAt: string;
+  photos?: string[];
 }
 
 export interface CreateItemDto {

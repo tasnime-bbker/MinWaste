@@ -2,6 +2,7 @@ import { Component, Input, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ItemService, ItemResponse } from '../../services/item.service';
+import { API_CONFIG } from '../../services/api.config';
 
 interface AnnonceData {
   id: string | number;
@@ -52,20 +53,26 @@ export class AnnonceCards implements OnInit {
         console.log('✅ Items loaded:', data);
         const mappedData: AnnonceData[] = data
           .filter(item => item.status?.toUpperCase() !== 'HIDDEN') // Hide announcements with HIDDEN status from public page
-          .map(item => ({
-            id: item.id,
-            title: item.title,
-            description: item.description,
-            category: item.category,
-            location: { addr: item.locationAddr },
-            status: item.status,
-            priceType: item.priceType,
-            priceAmount: item.priceValue,
-            quantity: item.quantity,
-            createdAt: item.createdAt,
-            expiresAt: item.expiresAt,
-            photos: [],
-          }));
+          .map(item => {
+            const photoUrl = item.photos && item.photos.length > 0 
+              ? `${API_CONFIG.BASE_URL}/storage/photos/${item.photos[0]}` 
+              : 'assets/placeholder.jpg';
+            console.log(`📸 Photo for "${item.title}":`, photoUrl);
+            return {
+              id: item.id,
+              title: item.title,
+              description: item.description,
+              category: item.category,
+              location: { addr: item.locationAddr },
+              status: item.status,
+              priceType: item.priceType,
+              priceAmount: item.priceValue,
+              quantity: item.quantity,
+              createdAt: item.createdAt,
+              expiresAt: item.expiresAt,
+              photos: item.photos && item.photos.length > 0 ? item.photos : undefined,
+            };
+          });
         this.annonces.set(mappedData);
         this.isLoading.set(false);
       },
@@ -81,7 +88,14 @@ export class AnnonceCards implements OnInit {
   }
 
   getPhotoUrl(photos: string[] | undefined): string {
-    return photos && photos.length > 0 ? photos[0] : 'assets/placeholder.jpg';
+    if (!photos || photos.length === 0) {
+      return 'assets/placeholder.jpg';
+    }
+    
+    const blobName = photos[0];
+    // Construct the secure photo URL using the storage endpoint
+    // Pattern: {API_BASE_URL}/api/storage/photos/{blobName}
+    return `${API_CONFIG.BASE_URL}/storage/photos/${blobName}`;
   }
 
   getStatusBadgeClass(status: string): string {

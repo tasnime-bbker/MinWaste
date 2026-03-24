@@ -17,4 +17,5 @@ export class ItemResponseDto {
   quantity: number;
   priceType: PriceType;
   priceValue: number;
+  photos?: string[]; // Array of blob names - frontend uses: /api/storage/photos/{blobName}
 }
