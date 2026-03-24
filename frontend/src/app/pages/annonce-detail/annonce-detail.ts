@@ -69,6 +69,13 @@ export class AnnonceDetail implements OnInit, OnDestroy {
 
     this.annonceSubscription = this.itemService.getItemById(id).subscribe({
       next: (item: ItemResponse) => {
+        // Block access to HIDDEN announcements on public page
+        if (item && item.status?.toUpperCase() === 'HIDDEN') {
+          this.error = 'Annonce not found.';
+          this.isLoading = false;
+          return;
+        }
+
         if (item) {
           this.annonce = {
             id: item.id,

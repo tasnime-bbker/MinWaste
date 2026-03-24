@@ -17,7 +17,7 @@ export interface Announcement {
   createdAt: Date;
   expiresAt: Date;
   quantity: number;
-  priceType: 'FREE' | 'UNIT' | 'WHOLESALE';
+  priceType: 'FREE' | 'UNIT' | 'BULK';
   priceValue: number;
 }
 
@@ -29,9 +29,9 @@ export class AdminAnnouncementsService {
 
   constructor(private http: HttpClient) {}
 
-  // Get all announcements
+  // Get all announcements (including HIDDEN for admin panel)
   getAllAnnouncements(): Observable<Announcement[]> {
-    return this.http.get<Announcement[]>(`${this.API_URL}/announcements`);
+    return this.http.get<Announcement[]>(`${this.API_URL}/announcements?includeHidden=true`);
   }
 
   // Get single announcement

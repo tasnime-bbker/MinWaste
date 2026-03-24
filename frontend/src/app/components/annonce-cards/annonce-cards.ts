@@ -50,20 +50,22 @@ export class AnnonceCards implements OnInit {
     this.itemService.getAllItems().subscribe({
       next: (data: ItemResponse[]) => {
         console.log('✅ Items loaded:', data);
-        const mappedData: AnnonceData[] = data.map(item => ({
-          id: item.id,
-          title: item.title,
-          description: item.description,
-          category: item.category,
-          location: { addr: item.locationAddr },
-          status: item.status,
-          priceType: item.priceType,
-          priceAmount: item.priceValue,
-          quantity: item.quantity,
-          createdAt: item.createdAt,
-          expiresAt: item.expiresAt,
-          photos: [],
-        }));
+        const mappedData: AnnonceData[] = data
+          .filter(item => item.status?.toUpperCase() !== 'HIDDEN') // Hide announcements with HIDDEN status from public page
+          .map(item => ({
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            category: item.category,
+            location: { addr: item.locationAddr },
+            status: item.status,
+            priceType: item.priceType,
+            priceAmount: item.priceValue,
+            quantity: item.quantity,
+            createdAt: item.createdAt,
+            expiresAt: item.expiresAt,
+            photos: [],
+          }));
         this.annonces.set(mappedData);
         this.isLoading.set(false);
       },

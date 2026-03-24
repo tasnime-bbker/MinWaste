@@ -16,8 +16,9 @@ export class AnnonceService {
     };
   }
 
-  async findAll() {
+  async findAll(includeHidden: boolean = false) {
     const items = await this.prisma.item.findMany({
+      where: includeHidden ? {} : { status: { not: 'HIDDEN' } },
       include: {
         owner: {
           select: {
@@ -54,9 +55,12 @@ export class AnnonceService {
     return this.transformItem(item);
   }
 
-  async findByCategory(category: string) {
+  async findByCategory(category: string, includeHidden: boolean = false) {
     const items = await this.prisma.item.findMany({
-      where: { category },
+      where: {
+        category,
+        ...(includeHidden ? {} : { status: { not: 'HIDDEN' } }),
+      },
       include: {
         owner: {
           select: {
@@ -96,9 +100,12 @@ export class AnnonceService {
     return items.map(item => this.transformItem(item));
   }
 
-  async findByOwnerId(ownerId: string) {
+  async findByOwnerId(ownerId: string, includeHidden: boolean = false) {
     const items = await this.prisma.item.findMany({
-      where: { ownerId },
+      where: {
+        ownerId,
+        ...(includeHidden ? {} : { status: { not: 'HIDDEN' } }),
+      },
       include: {
         owner: {
           select: {
@@ -115,5 +122,42 @@ export class AnnonceService {
       },
     });
     return items.map(item => this.transformItem(item));
+  }
+
+  async updateStatus(id: string, status: any) {
+    const item = await this.prisma.item.update({
+      where: { id },
+      data: { status },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+            points: true,
+            badges: true,
+          },
+        },
+      },
+    });
+    return this.transformItem(item);
+  }
+
+  async delete(id: string) {
+    const item = await this.prisma.item.delete({
+      where: { id },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+            points: true,
+            badges: true,
+          },
+        },
+      },
+    });
+    return this.transformItem(item);
   }
 }

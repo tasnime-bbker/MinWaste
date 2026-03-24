@@ -4,6 +4,7 @@ import { ObjectType, Field, Float, Int, registerEnumType } from '@nestjs/graphql
 export enum ItemStatus {
   EXPIRED = 'EXPIRED',
   ACTIVE = 'ACTIVE',
+  HIDDEN = 'HIDDEN',
   UNAVAILABLE = 'UNAVAILABLE',
 }
 
