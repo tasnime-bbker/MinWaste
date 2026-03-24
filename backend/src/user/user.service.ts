@@ -382,11 +382,12 @@ export class UserService {
     // Validate limit
     const validLimit = Math.min(Math.max(limit, 1), 1000);
 
-    // Get top users by points, excluding deleted users
+    // Get top users by points, excluding deleted users and admins
     const users = await this.prisma.user.findMany({
       where: {
         deletedAt: null,
         status: 'ACTIVE',
+        role: 'USER',
       },
       select: {
         displayName: true,

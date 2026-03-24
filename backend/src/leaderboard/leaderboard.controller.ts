@@ -12,6 +12,8 @@ export class LeaderboardController {
    * Query params:
    * - limit: number (default: 100, max: 1000)
    *
+   * Note: Excludes admin users and soft-deleted users
+   *
    * Response: Direct array
    * [
    *   {
