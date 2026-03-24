@@ -109,11 +109,13 @@ model Transaction {
 }
 
 model Badge {
-  id          String   @id @default(uuid())
-  code        String   @unique
-  name        String
-  description String?
-  criteria    Json     @default("{}")
+  id              String   @id @default(uuid())
+  name            String   @unique
+  description     String
+  icon            String
+  pointsRequired  Int
+  usersEarned     Int      @default(0)
+  createdAt       DateTime @default(now())
 }
 
 model Review {

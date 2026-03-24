@@ -76,7 +76,7 @@
       <div class="tab-content">
         <div class="badges-header">
           <h2>Available Badges</h2>
-          <button class="btn-add-badge">+ Add New Badge</button>
+          <button class="btn-add-badge" (click)="openCreateBadgeForm()">+ Add New Badge</button>
         </div>
         
         <div class="badges-grid">
@@ -165,3 +165,10 @@
     }
   }
 </div>
+
+<!-- Create Badge Form Modal -->
+<app-create-badge-form
+  [isVisible]="showCreateBadgeForm"
+  (badgeCreated)="onBadgeCreated()"
+  (closed)="closeCreateBadgeForm()"
+></app-create-badge-form>

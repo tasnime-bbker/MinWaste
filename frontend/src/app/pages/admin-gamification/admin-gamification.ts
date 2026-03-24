@@ -3,15 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { of } from 'rxjs';
 import { delay } from 'rxjs/operators';
-
-interface Badge {
-  id: string;
-  name: string;
-  description: string;
-  icon: string;
-  pointsRequired: number;
-  usersEarned: number;
-}
+import { CreateBadgeFormComponent } from '../../components/create-badge-form/create-badge-form';
+import { BadgeAdminService, Badge } from '../../services/badge-admin.service';
 
 interface Leaderboard {
   rank: number;
@@ -29,7 +22,8 @@ const MOCK_BADGES: Badge[] = [
     description: 'Make your first successful sale',
     icon: '🎯',
     pointsRequired: 10,
-    usersEarned: 234
+    usersEarned: 234,
+    createdAt: new Date('2024-01-15')
   },
   {
     id: '2',
@@ -37,7 +31,8 @@ const MOCK_BADGES: Badge[] = [
     description: 'Complete 10 exchanges',
     icon: '🌍',
     pointsRequired: 50,
-    usersEarned: 89
+    usersEarned: 89,
+    createdAt: new Date('2024-01-20')
   },
   {
     id: '3',
@@ -45,7 +40,8 @@ const MOCK_BADGES: Badge[] = [
     description: 'Receive 5 positive reviews',
     icon: '⭐',
     pointsRequired: 100,
-    usersEarned: 45
+    usersEarned: 45,
+    createdAt: new Date('2024-02-01')
   },
   {
     id: '4',
@@ -53,7 +49,8 @@ const MOCK_BADGES: Badge[] = [
     description: 'Sell 50 items',
     icon: '💪',
     pointsRequired: 200,
-    usersEarned: 12
+    usersEarned: 12,
+    createdAt: new Date('2024-02-10')
   },
   {
     id: '5',
@@ -61,7 +58,8 @@ const MOCK_BADGES: Badge[] = [
     description: 'Complete 50 exchanges',
     icon: '♻️',
     pointsRequired: 300,
-    usersEarned: 8
+    usersEarned: 8,
+    createdAt: new Date('2024-02-15')
   },
   {
     id: '6',
@@ -69,7 +67,8 @@ const MOCK_BADGES: Badge[] = [
     description: 'Help 10 other users',
     icon: '🏆',
     pointsRequired: 150,
-    usersEarned: 31
+    usersEarned: 31,
+    createdAt: new Date('2024-02-20')
   },
   {
     id: '7',
@@ -77,7 +76,8 @@ const MOCK_BADGES: Badge[] = [
     description: 'Sell item within 24 hours of posting',
     icon: '⚡',
     pointsRequired: 25,
-    usersEarned: 156
+    usersEarned: 156,
+    createdAt: new Date('2024-03-01')
   },
   {
     id: '8',
@@ -85,7 +85,8 @@ const MOCK_BADGES: Badge[] = [
     description: 'Complete 100 exchanges',
     icon: '👑',
     pointsRequired: 500,
-    usersEarned: 2
+    usersEarned: 2,
+    createdAt: new Date('2024-03-05')
   }
 ];
 
@@ -105,7 +106,7 @@ const MOCK_LEADERBOARD: Leaderboard[] = [
 @Component({
   selector: 'app-admin-gamification',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CreateBadgeFormComponent],
   templateUrl: './admin-gamification.html',
   styleUrl: './admin-gamification.scss'
 })
@@ -116,6 +117,9 @@ export class AdminGamification implements OnInit {
   totalPoints = signal(0);
   averagePoints = signal(0);
   activeTab = signal<'overview' | 'badges' | 'leaderboard'>('overview');
+  showCreateBadgeForm = signal(false);
+
+  constructor(private badgeService: BadgeAdminService) {}
 
   ngOnInit(): void {
     this.loadGamificationData();
@@ -140,15 +144,38 @@ export class AdminGamification implements OnInit {
 
   setTab(tab: 'overview' | 'badges' | 'leaderboard'): void {
     this.activeTab.set(tab);
+  
   }
 
   deleteBadge(id: string): void {
-    this.badges.set(this.badges().filter(b => b.id !== id));
+    if (confirm('Are you sure you want to delete this badge?')) {
+      this.badgeService.deleteBadge(id).subscribe({
+        next: () => {
+          this.badges.set(this.badges().filter(b => b.id !== id));
+        },
+        error: (error) => {
+          console.error('Failed to delete badge:', error);
+          alert('Failed to delete badge');
+        }
+      });
+    }
   }
 
   editBadge(id: string): void {
     // This would open a modal for editing
     console.log('Edit badge:', id);
     alert('Edit mode for badge: ' + id);
+  }
+
+  openCreateBadgeForm(): void {
+    this.showCreateBadgeForm.set(true);
+  }
+
+  closeCreateBadgeForm(): void {
+    this.showCreateBadgeForm.set(false);
+  }
+
+  onBadgeCreated(): void {
+    this.loadGamificationData();
   }
 }

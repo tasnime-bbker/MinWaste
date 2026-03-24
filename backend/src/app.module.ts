@@ -7,9 +7,10 @@ import { StorageModule } from './storage/storage.module';
 import { AiModule } from './ai/ai.module';
 import { UserModule } from './user/user.module';
 import { AnnonceModule } from './annonce/annonce.module';
+import { BadgeModule } from './badge/badge.module';
 
 @Module({
-  imports: [PrismaModule, StorageModule, ItemModule, AiModule, UserModule, AnnonceModule],
+  imports: [PrismaModule, StorageModule, ItemModule, AiModule, UserModule, AnnonceModule, BadgeModule],
   controllers: [AppController],
   providers: [AppService],
 })
