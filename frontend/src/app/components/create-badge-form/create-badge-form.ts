@@ -26,8 +26,15 @@ export class CreateBadgeFormComponent {
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
-  // Common emoji icons
-  commonEmojis = ['🎯', '🌍', '⭐', '💪', '♻️', '🏆', '⚡', '👑', '🎨', '🚀', '💎', '🌟'];
+  // Common emoji icons for badges
+  commonEmojis = [
+    '🎯', '🌍', '⭐', '💪', '♻️', '🏆', '⚡', '👑', '🚀', '💎', '🌟',
+    '🔥', '🎁', '🏅'
+   , '🎯',
+    '❤️', '💚', '💙', '💛', '💜', '🧡', '💖', '💝', '💗',
+    '☀️', '🌙', '⭐', '✨', '💫','☄️', '💥', '🌻',
+    '🦁', '🐯', '🐻', '🐼', '🐨', '🐶', '🐱', '🦊', '🐰', '🦅'
+  ];
 
   constructor(private badgeService: BadgeAdminService) {}
 

@@ -28,7 +28,15 @@ export class EditBadgeFormComponent {
   success = signal<string | null>(null);
 
   // Common emoji icons
-  commonEmojis = ['🎯', '🌍', '⭐', '💪', '♻️', '🏆', '⚡', '👑', '🎨', '🚀', '💎', '🌟'];
+  // Common emoji icons for badges
+  commonEmojis = [
+    '🎯', '🌍', '⭐', '💪', '♻️', '🏆', '⚡', '👑', '🎨', '🚀', '💎', '🌟',
+    '🔥', '🎁', '🏅', '🎪', '🎭', '🎬', '🎸', '🎮', '🎲', '🎰', '🎵', '🎤',
+    '🏃', '🚴', '⛹️', '🤸', '🏊', '🤾', '⛸️', '🎿', '🏂', '🪂', '🪁', '🎯',
+    '❤️', '💚', '💙', '💛', '💜', '🧡', '💖', '💝', '💗', '💓', '💕', '💘',
+    '🌈', '☀️', '🌙', '⭐', '✨', '💫', '🌠', '☄️', '💥', '🔆', '🔅', '🌻',
+    '🦁', '🐯', '🐻', '🐼', '🐨', '🐶', '🐱', '🦊', '🐰', '🦝', '🐸', '🦅'
+  ];
 
   constructor(private badgeService: BadgeAdminService) {
     // Auto-populate form when badge changes
