@@ -3,6 +3,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class AnnonceService {
+  private ensureOwnerReputationSchemaPromise: Promise<void> | null = null;
+
   constructor(private prisma: PrismaService) {}
 
   private transformItem(item: any) {

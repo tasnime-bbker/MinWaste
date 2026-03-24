@@ -28,6 +28,9 @@ export const GET_ANNONCES = gql`
         email
         points
         badges
+        stars
+        starsCount
+        sellerComments
       }
     }
   }
@@ -61,6 +64,9 @@ export const GET_ANNONCE_BY_ID = gql`
         email
         points
         badges
+        stars
+        starsCount
+        sellerComments
       }
     }
   }
@@ -94,6 +100,9 @@ export const GET_ANNONCES_BY_CATEGORY = gql`
         email
         points
         badges
+        stars
+        starsCount
+        sellerComments
       }
     }
   }
@@ -127,6 +136,9 @@ export const GET_ANNONCES_BY_STATUS = gql`
         email
         points
         badges
+        stars
+        starsCount
+        sellerComments
       }
     }
   }
@@ -160,6 +172,9 @@ export const GET_ANNONCES_BY_OWNER_ID = gql`
         email
         points
         badges
+        stars
+        starsCount
+        sellerComments
       }
     }
   }

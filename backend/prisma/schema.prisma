@@ -7,6 +7,104 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id               String         @id @default(uuid())
+  firebaseUid      String         @unique
+  email            String         @unique
+  displayName      String?
+  phone            String?
+  role             Role           @default(USER)
+  points           Int            @default(0)
+  badges           Json           @default("[]")
+  fraudScore       Float          @default(0)
+  createdAt        DateTime       @default(now())
+  deletedAt        DateTime?
+  status           UserStatus     @default(ACTIVE)
+  items            Item[]         @relation("OwnerItems")
+  receivedMessages Message[]      @relation("ReceiverMessages")
+  sentMessages     Message[]      @relation("SenderMessages")
+  notifications    Notification[]
+  reviewsReceived  Review[]       @relation("Reviewed")
+  reviewsGiven     Review[]       @relation("Reviewer")
+  receivedTx       Transaction[]  @relation("ReceiverTx")
+}
+
+model Item {
+  id           String        @id @default(uuid())
+  ownerId      String
+  title        String
+  description  String
+  category     String
+  photos       Json?         @default("[]")
+  locationLat  Float
+  locationLng  Float
+  locationAddr String
+  status       ItemStatus    @default(ACTIVE)
+  fraudScore   Float         @default(0)
+  createdAt    DateTime      @default(now())
+  expiresAt    DateTime?
+  quantity     Int           @default(1)
+  priceType    PriceType     @default(FREE)
+  priceValue   Decimal       @db.Decimal(9, 3)
+  owner        User          @relation("OwnerItems", fields: [ownerId], references: [id])
+  transactions Transaction[]
+}
+
+model Transaction {
+  id         String    @id @default(uuid())
+  itemId     String
+  receiverId String
+  quantity   Int       @default(1)
+  status     TxStatus  @default(PENDING)
+  createdAt  DateTime  @default(now())
+  canceledAt DateTime?
+  review     Review?
+  item       Item      @relation(fields: [itemId], references: [id])
+  receiver   User      @relation("ReceiverTx", fields: [receiverId], references: [id])
+}
+
+model Badge {
+  id             String   @id @default(uuid())
+  name           String   @unique
+  description    String
+  icon           String
+  pointsRequired Int
+  usersEarned    Int      @default(0)
+  createdAt      DateTime @default(now())
+}
+
+model Review {
+  id            String      @id @default(uuid())
+  reviewedId    String
+  reviewerId    String
+  rating        Int
+  comment       String?
+  createdAt     DateTime    @default(now())
+  transactionId String      @unique
+  reviewed      User        @relation("Reviewed", fields: [reviewedId], references: [id])
+  reviewer      User        @relation("Reviewer", fields: [reviewerId], references: [id])
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  senderId   String
+  receiverId String
+  content    String
+  createdAt  DateTime @default(now())
+  receiver   User     @relation("ReceiverMessages", fields: [receiverId], references: [id])
+  sender     User     @relation("SenderMessages", fields: [senderId], references: [id])
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  receiverId String
+  content    String
+  meta       Json     @default("{}")
+  createdAt  DateTime @default(now())
+  receiver   User     @relation(fields: [receiverId], references: [id])
+}
+
 enum Role {
   USER
   ADMIN
@@ -20,8 +118,8 @@ enum UserStatus {
 enum ItemStatus {
   EXPIRED
   ACTIVE
-  HIDDEN
   UNAVAILABLE
+  HIDDEN
 }
 
 enum PriceType {
@@ -35,121 +133,4 @@ enum TxStatus {
   PENDING
   CONFIRMED_SENDER
   CONFIRMED
-}
-
-model User {
-  id          String   @id @default(uuid())
-  firebaseUid String   @unique
-  email       String   @unique
-  displayName String?
-  phone       String?
-  role        Role     @default(USER)
-  status      UserStatus @default(ACTIVE)
-
-  points      Int      @default(0)
-  badges      Json     @default("[]")
-  fraudScore  Float    @default(0)
-
-  createdAt   DateTime @default(now())
-  deletedAt   DateTime?
-
-  items       Item[]      @relation("OwnerItems")
-  receivedTx  Transaction[] @relation("ReceiverTx")
-
-  sentReviews     Review[] @relation("Reviewer")
-  receivedReviews Review[] @relation("Reviewed")
-
-  sentMessages     Message[] @relation("SenderMessages")
-  receivedMessages Message[] @relation("ReceiverMessages")
-
-  notifications Notification[]
-}
-
-model Item {
-  id          String   @id @default(uuid())
-  ownerId     String
-  owner       User     @relation("OwnerItems", fields: [ownerId], references: [id])
-
-  title       String
-  description String
-  category    String
-  photos      Json?     @default("[]")
-  locationLat Float
-  locationLng Float
-  locationAddr String
-
-  status      ItemStatus @default(ACTIVE)
-  fraudScore  Float      @default(0)
-
-  createdAt   DateTime   @default(now())
-  expiresAt   DateTime?
-  quantity    Int        @default(1)
-
-  priceType   PriceType  @default(FREE)
-  priceValue  Decimal    @db.Decimal(9, 3)
-
-  transactions Transaction[]
-}
-
-model Transaction {
-  id         String   @id @default(uuid())
-  itemId     String
-  item       Item     @relation(fields: [itemId], references: [id])
-
-  receiverId String
-  receiver   User     @relation("ReceiverTx", fields: [receiverId], references: [id])
-
-  quantity   Int      @default(1)
-  status     TxStatus @default(PENDING)
-
-  createdAt  DateTime @default(now())
-  canceledAt DateTime?
-
-  review     Review?
-}
-
-model Badge {
-  id              String   @id @default(uuid())
-  name            String   @unique
-  description     String
-  icon            String
-  pointsRequired  Int
-  usersEarned     Int      @default(0)
-  createdAt       DateTime @default(now())
-}
-
-model Review {
-  id          String   @id @default(uuid())
-  reviewedId  String
-  reviewerId  String
-  rating      Int
-  comment     String?
-  createdAt   DateTime @default(now())
-
-  transactionId String  @unique
-  transaction   Transaction @relation(fields: [transactionId], references: [id])
-
-  reviewed User @relation("Reviewed", fields: [reviewedId], references: [id])
-  reviewer User @relation("Reviewer", fields: [reviewerId], references: [id])
-}
-
-model Message {
-  id         String   @id @default(uuid())
-  senderId   String
-  receiverId String
-  content    String
-  createdAt  DateTime @default(now())
-
-  sender   User @relation("SenderMessages", fields: [senderId], references: [id])
-  receiver User @relation("ReceiverMessages", fields: [receiverId], references: [id])
-}
-
-model Notification {
-  id         String   @id @default(uuid())
-  receiverId String
-  content    String
-  meta       Json     @default("{}")
-  createdAt  DateTime @default(now())
-
-  receiver User @relation(fields: [receiverId], references: [id])
 }

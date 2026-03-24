@@ -11,7 +11,7 @@ import {
 import { AnnonceService } from './annonce.service';
 import { ItemResponseDto } from './dto/item-response.dto';
 import { UpdateAnnouncementStatusDto } from './dto/update-announcement-status.dto';
-import { ItemStatus, PriceType } from './annonce.entity';
+import { ItemStatus, PriceType } from '../common/enums';
 
 @Controller('api/announcements')
 export class AnnonceController {

@@ -22,6 +22,9 @@ export interface Owner {
   email?: string;
   points?: number;
   badges?: string[];
+  stars?: number;
+  starsCount?: number;
+  sellerComments?: string[];
 }
 
 export interface AnnonceData {

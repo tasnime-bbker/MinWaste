@@ -1,4 +1,4 @@
-import { Badge } from '@prisma/client';
+import { Badge } from '../../common/badge';
 
 export class BadgeResponseDto {
   id: string;

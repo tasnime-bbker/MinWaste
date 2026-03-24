@@ -11,7 +11,14 @@
       <li><a routerLink="/buy" routerLinkActive="active" class="nav-link">Buy</a></li>
       <li><a routerLink="/announce-history" routerLinkActive="active" class="nav-link">History</a></li>
       <li><a routerLink="/map" routerLinkActive="active" class="nav-link">Map</a></li>
-      <li><a routerLink="/messages" routerLinkActive="active" class="nav-link">Messages</a></li>
+      <li>
+        <a routerLink="/messages" routerLinkActive="active" class="nav-link messages-nav-link">
+          Messages
+          @if (unreadMessagesCount() > 0) {
+            <span class="messages-badge">{{ unreadMessagesCount() }}</span>
+          }
+        </a>
+      </li>
     </ul>
 
     <a routerLink="/create-announce" class="btn-create-announce">
@@ -57,6 +64,15 @@
         </a>
       </li>
     }
+    <li>
+      <a routerLink="/messages" routerLinkActive="active" class="mobile-nav-link">
+        <span class="mobile-nav-icon">💬</span>
+        <span class="mobile-nav-label">Messages</span>
+        @if (unreadMessagesCount() > 0) {
+          <span class="messages-badge mobile-badge">{{ unreadMessagesCount() }}</span>
+        }
+      </a>
+    </li>
     <li>
       <button (click)="toggleUserMenu()" class="mobile-nav-link mobile-nav-profile" [class.active]="userMenuOpen()">
         <span class="mobile-nav-icon">👤</span>

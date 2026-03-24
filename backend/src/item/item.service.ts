@@ -3,7 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AzureStorageService } from '../storage/azure-storage.service';
 import { CreateItemDto } from './dto/create-item.dto';
 import { UpdateItemDto } from './dto/update-item.dto';
-import { ItemStatus, PriceType } from '@prisma/client';
+import { ItemStatus, PriceType } from '../common/enums';
 
 @Injectable()
 export class ItemService {

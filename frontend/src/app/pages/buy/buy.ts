@@ -214,6 +214,37 @@ export class Buy implements OnInit {
     return labels[priceType.toLowerCase()] ?? priceType;
   }
 
+  getSellerInitial(name?: string): string {
+    const normalizedName = (name ?? '').trim();
+    return normalizedName.length > 0 ? normalizedName.charAt(0).toUpperCase() : 'U';
+  }
+
+  getSellerRating(stars?: number): string {
+    const normalized = Math.max(0, Math.min(5, Number(stars ?? 0)));
+    return normalized.toFixed(1);
+  }
+
+  getStarIcons(stars?: number): string[] {
+    const normalized = Math.max(0, Math.min(5, Number(stars ?? 0)));
+    const fullStars = Math.floor(normalized);
+    const hasHalfStar = normalized - fullStars >= 0.5;
+    const icons: string[] = [];
+
+    for (let index = 0; index < fullStars; index += 1) {
+      icons.push('★');
+    }
+
+    if (hasHalfStar) {
+      icons.push('⯨');
+    }
+
+    while (icons.length < 5) {
+      icons.push('☆');
+    }
+
+    return icons;
+  }
+
   getTimeAgo(dateString: string): string {
     const date = new Date(dateString);
     const now = new Date();

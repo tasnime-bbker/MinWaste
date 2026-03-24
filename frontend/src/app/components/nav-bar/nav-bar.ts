@@ -1,6 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { MessageSocketService } from '../../services/message-socket.service';
 
 @Component({
   selector: 'app-nav-bar',
@@ -9,7 +10,10 @@ import { CommonModule } from '@angular/common';
   styleUrl: './nav-bar.scss',
 })
 export class NavBar {
+  private readonly messageSocketService = inject(MessageSocketService);
+
   userMenuOpen = signal(false);
+  unreadMessagesCount = this.messageSocketService.unreadMessagesCount;
 
   navItems = [
     { label: 'Home', route: '/', icon: 'home' },
@@ -19,6 +23,8 @@ export class NavBar {
     { label: 'Create', route: '/create-announce', icon: 'add' },
     { label: 'Messages', route: '/messages', icon: 'message' }
   ];
+
+  constructor() {}
 
   toggleUserMenu() {
     this.userMenuOpen.set(!this.userMenuOpen());

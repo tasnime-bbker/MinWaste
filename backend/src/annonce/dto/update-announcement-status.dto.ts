@@ -1,5 +1,5 @@
 import { IsEnum } from 'class-validator';
-import { ItemStatus } from '../annonce.entity';
+import { ItemStatus } from '../../common/enums';
 
 export class UpdateAnnouncementStatusDto {
   @IsEnum(ItemStatus)

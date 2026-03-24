@@ -172,13 +172,66 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     return labels[priceType.toLowerCase()] ?? priceType;
   }
 
+  getStarIcons(stars?: number): string[] {
+    const normalized = Math.max(0, Math.min(5, Number(stars ?? 0)));
+    const fullStars = Math.floor(normalized);
+    const hasHalfStar = normalized - fullStars >= 0.5;
+    const icons: string[] = [];
+
+    for (let index = 0; index < fullStars; index += 1) {
+      icons.push('★');
+    }
+
+    if (hasHalfStar) {
+      icons.push('⯨');
+    }
+
+    while (icons.length < 5) {
+      icons.push('☆');
+    }
+
+    return icons;
+  }
+
+  getFormattedStars(stars?: number): string {
+    const normalized = Math.max(0, Math.min(5, Number(stars ?? 0)));
+    return normalized.toFixed(1);
+  }
+
+  getFraudLevel(fraudScore?: number): string {
+    if (fraudScore === undefined || fraudScore === null) {
+      return 'Unknown';
+    }
+
+    if (fraudScore < 20) {
+      return 'Low';
+    }
+
+    if (fraudScore < 60) {
+      return 'Medium';
+    }
+
+    return 'High';
+  }
+
+  getFraudPercent(fraudScore?: number): number {
+    if (fraudScore === undefined || fraudScore === null) {
+      return 0;
+    }
+
+    return Math.max(0, Math.min(100, Number(fraudScore)));
+  }
+
   orderAnnonce(): void {
     if (!this.annonce) {
       return;
     }
 
-    console.log('Order item:', this.annonce.id);
-    // Navigate or open order dialog
+    this.router.navigate(['/messages'], {
+      queryParams: {
+        recipientId: this.annonce.ownerId,
+      },
+    });
   }
 
   contactOwner(): void {
@@ -186,8 +239,11 @@ export class AnnonceDetail implements OnInit, OnDestroy {
       return;
     }
 
-    console.log('Contact owner:', this.annonce.ownerId);
-    // Navigate or open contact dialog
+    this.router.navigate(['/messages'], {
+      queryParams: {
+        recipientId: this.annonce.ownerId,
+      },
+    });
   }
 
   getTimeAgo(dateString: string): string {

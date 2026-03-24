@@ -1,4 +1,4 @@
-import { ItemStatus, PriceType } from '../annonce.entity';
+import { ItemStatus, PriceType } from '../../common/enums';
 
 export class ItemResponseDto {
   id: string;

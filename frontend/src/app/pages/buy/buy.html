@@ -122,6 +122,26 @@
               <div class="product-category">{{ annonce.category }}</div>
               <h3 class="product-title">{{ annonce.title }}</h3>
 
+              @if (annonce.description) {
+                <p class="product-description">{{ annonce.description }}</p>
+              }
+
+              <div class="seller-row">
+                <div class="seller-avatar">{{ getSellerInitial(annonce.owner?.displayName) }}</div>
+                <div class="seller-meta">
+                  <p class="seller-name">{{ annonce.owner?.displayName || ('Owner #' + annonce.ownerId) }}</p>
+                  <div class="seller-rating">
+                    <span class="rating-value">{{ getSellerRating(annonce.owner?.stars) }}</span>
+                    <span class="rating-stars">
+                      @for (star of getStarIcons(annonce.owner?.stars); track $index) {
+                        <span [class.filled]="star !== '☆'">{{ star }}</span>
+                      }
+                    </span>
+                    <span class="rating-count">({{ annonce.owner?.starsCount ?? 0 }})</span>
+                  </div>
+                </div>
+              </div>
+
               @if (annonce.location) {
                 <p class="product-location">📍 {{ annonce.location.addr }}</p>
               }

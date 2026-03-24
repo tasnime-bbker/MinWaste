@@ -1,6 +1,6 @@
 import { IsString, IsOptional, IsNumber, IsDateString, IsEnum, IsArray } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ItemStatus, PriceType } from '@prisma/client';
+import { ItemStatus, PriceType } from '../../common/enums';
 
 export class UpdateItemDto {
   @IsString()

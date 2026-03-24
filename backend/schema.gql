@@ -14,6 +14,9 @@ type Owner {
   email: String
   points: Int
   badges: [String!]
+  stars: Float
+  starsCount: Int
+  sellerComments: [String!]
 }
 
 type Annonce {
