@@ -35,13 +35,6 @@
 
     <div class="tabs">
       <button
-        [class.active]="activeTab() === 'overview'"
-        (click)="setTab('overview')"
-        class="tab-btn"
-      >
-        Overview
-      </button>
-      <button
         [class.active]="activeTab() === 'badges'"
         (click)="setTab('badges')"
         class="tab-btn"
@@ -56,21 +49,6 @@
         Leaderboard
       </button>
     </div>
-
-    @if (activeTab() === 'overview') {
-      <div class="tab-content">
-        <div class="overview-grid">
-          <div class="overview-card">
-            <h3>Recent Activity</h3>
-            <p>Points distribution and badge achievements are displayed in real-time across the platform.</p>
-          </div>
-          <div class="overview-card">
-            <h3>Gamification Impact</h3>
-            <p>The gamification system has increased user engagement by 45% and retention by 32%.</p>
-          </div>
-        </div>
-      </div>
-    }
 
     @if (activeTab() === 'badges') {
       <div class="tab-content">

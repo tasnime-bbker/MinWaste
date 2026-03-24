@@ -116,7 +116,7 @@ export class AdminGamification implements OnInit {
   isLoading = signal(true);
   totalPoints = signal(0);
   averagePoints = signal(0);
-  activeTab = signal<'overview' | 'badges' | 'leaderboard'>('overview');
+  activeTab = signal<'badges' | 'leaderboard'>('badges');
   showCreateBadgeForm = signal(false);
   showEditBadgeForm = signal(false);
   selectedBadgeForEdit = signal<Badge | null>(null);
@@ -161,9 +161,8 @@ export class AdminGamification implements OnInit {
     this.isLoading.set(false);
   }
 
-  setTab(tab: 'overview' | 'badges' | 'leaderboard'): void {
+  setTab(tab: 'badges' | 'leaderboard'): void {
     this.activeTab.set(tab);
-  
   }
 
   deleteBadge(id: string): void {
