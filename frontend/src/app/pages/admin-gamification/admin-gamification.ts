@@ -5,103 +5,12 @@ import { CreateBadgeFormComponent } from '../../components/create-badge-form/cre
 import { EditBadgeFormComponent } from '../../components/edit-badge-form/edit-badge-form';
 import { DeleteConfirmationDialogComponent } from '../../components/delete-confirmation-dialog/delete-confirmation-dialog';
 import { BadgeAdminService, Badge } from '../../services/badge-admin.service';
+import { LeaderboardService, LeaderboardEntry } from '../../services/leaderboard.service';
 
-interface Leaderboard {
-  rank: number;
-  userName: string;
-  points: number;
-  badges: number;
-  level: string;
-}
+// Use LeaderboardEntry from service instead of local interface
+type Leaderboard = LeaderboardEntry;
 
-// Mock data
-const MOCK_BADGES: Badge[] = [
-  {
-    id: '1',
-    name: 'First Sale',
-    description: 'Make your first successful sale',
-    icon: '🎯',
-    pointsRequired: 10,
-    usersEarned: 234,
-    createdAt: new Date('2024-01-15')
-  },
-  {
-    id: '2',
-    name: 'Environmental Hero',
-    description: 'Complete 10 exchanges',
-    icon: '🌍',
-    pointsRequired: 50,
-    usersEarned: 89,
-    createdAt: new Date('2024-01-20')
-  },
-  {
-    id: '3',
-    name: 'Trusted User',
-    description: 'Receive 5 positive reviews',
-    icon: '⭐',
-    pointsRequired: 100,
-    usersEarned: 45,
-    createdAt: new Date('2024-02-01')
-  },
-  {
-    id: '4',
-    name: 'Power Seller',
-    description: 'Sell 50 items',
-    icon: '💪',
-    pointsRequired: 200,
-    usersEarned: 12,
-    createdAt: new Date('2024-02-10')
-  },
-  {
-    id: '5',
-    name: 'Green Warrior',
-    description: 'Complete 50 exchanges',
-    icon: '♻️',
-    pointsRequired: 300,
-    usersEarned: 8,
-    createdAt: new Date('2024-02-15')
-  },
-  {
-    id: '6',
-    name: 'Community Champion',
-    description: 'Help 10 other users',
-    icon: '🏆',
-    pointsRequired: 150,
-    usersEarned: 31,
-    createdAt: new Date('2024-02-20')
-  },
-  {
-    id: '7',
-    name: 'Quick Seller',
-    description: 'Sell item within 24 hours of posting',
-    icon: '⚡',
-    pointsRequired: 25,
-    usersEarned: 156,
-    createdAt: new Date('2024-03-01')
-  },
-  {
-    id: '8',
-    name: 'Sustainability Master',
-    description: 'Complete 100 exchanges',
-    icon: '👑',
-    pointsRequired: 500,
-    usersEarned: 2,
-    createdAt: new Date('2024-03-05')
-  }
-];
 
-const MOCK_LEADERBOARD: Leaderboard[] = [
-  { rank: 1, userName: 'Ahmed Hassan', points: 5420, badges: 12, level: 'Diamond' },
-  { rank: 2, userName: 'Fatima Al-Rashid', points: 4890, badges: 10, level: 'Platinum' },
-  { rank: 3, userName: 'Karim Mohammed', points: 4530, badges: 9, level: 'Gold' },
-  { rank: 4, userName: 'Yasmin Al-Khaleej', points: 4120, badges: 8, level: 'Silver' },
-  { rank: 5, userName: 'Hassan Ibrahim', points: 3950, badges: 7, level: 'Silver' },
-  { rank: 6, userName: 'Noor Al-Mansouri', points: 3720, badges: 6, level: 'Bronze' },
-  { rank: 7, userName: 'Layla Al-Zahrani', points: 3120, badges: 5, level: 'Bronze' },
-  { rank: 8, userName: 'Samir Al-Farah', points: 2890, badges: 4, level: 'Bronze' },
-  { rank: 9, userName: 'Amira Al-Noor', points: 2340, badges: 3, level: 'Beginner' },
-  { rank: 10, userName: 'Tarek Al-Suwaidi', points: 1890, badges: 2, level: 'Beginner' }
-];
 
 @Component({
   selector: 'app-admin-gamification',
@@ -111,8 +20,8 @@ const MOCK_LEADERBOARD: Leaderboard[] = [
   styleUrl: './admin-gamification.scss'
 })
 export class AdminGamification implements OnInit {
-  badges = signal<Badge[]>([...MOCK_BADGES]);
-  leaderboard = signal<Leaderboard[]>([...MOCK_LEADERBOARD]);
+  badges = signal<Badge[]>([]);
+  leaderboard = signal<Leaderboard[]>([]);
   isLoading = signal(true);
   totalPoints = signal(0);
   averagePoints = signal(0);
@@ -123,7 +32,10 @@ export class AdminGamification implements OnInit {
   showDeleteConfirmation = signal(false);
   badgeToDelete = signal<Badge | null>(null);
 
-  constructor(private badgeService: BadgeAdminService) {}
+  constructor(
+    private badgeService: BadgeAdminService,
+    private leaderboardService: LeaderboardService
+  ) {}
 
   ngOnInit(): void {
     this.loadGamificationData();
@@ -140,25 +52,51 @@ export class AdminGamification implements OnInit {
       },
       error: (error) => {
         console.error('Failed to load badges:', error);
-        // Fallback to mock data on error
-        this.badges.set([...MOCK_BADGES]);
+        // No fallback - show empty state if backend fails
+        this.badges.set([]);
         this.isLoading.set(false);
       }
     });
   }
 
   loadLeaderboardData(): void {
-    // Simulating leaderboard API call with mock data
-    // TODO: Replace with actual backend call when available
-    this.leaderboard.set([...MOCK_LEADERBOARD]);
-    
-    // Calculate stats
-    const totalPoints = MOCK_LEADERBOARD.reduce((sum, u) => sum + u.points, 0);
-    const avgPoints = Math.round(totalPoints / MOCK_LEADERBOARD.length);
-    
-    this.totalPoints.set(totalPoints);
-    this.averagePoints.set(avgPoints);
-    this.isLoading.set(false);
+    // Fetch leaderboard from backend
+    this.leaderboardService.getLeaderboard().subscribe({
+      next: (response: any) => {
+        console.log('Leaderboard API Response:', response);
+        
+        // Handle both response formats: array directly or { data: [...], total: ... }
+        const leaderboardData = Array.isArray(response) ? response : response?.data || [];
+        
+        if (!leaderboardData || leaderboardData.length === 0) {
+          console.warn('⚠️ Leaderboard is empty. Response was:', response);
+        }
+        
+        this.leaderboard.set(leaderboardData);
+        
+        // Calculate stats from fetched data
+        const totalPoints = leaderboardData.reduce((sum: number, u: Leaderboard) => sum + u.points, 0);
+        const avgPoints = leaderboardData.length > 0 ? Math.round(totalPoints / leaderboardData.length) : 0;
+        
+        this.totalPoints.set(totalPoints);
+        this.averagePoints.set(avgPoints);
+        this.isLoading.set(false);
+      },
+      error: (error) => {
+        console.error('❌ Failed to load leaderboard:', error);
+        console.error('Error details:', {
+          status: error.status,
+          statusText: error.statusText,
+          url: error.url,
+          message: error.message
+        });
+        // No fallback - show empty state if backend fails
+        this.leaderboard.set([]);
+        this.totalPoints.set(0);
+        this.averagePoints.set(0);
+        this.isLoading.set(false);
+      }
+    });
   }
 
   setTab(tab: 'badges' | 'leaderboard'): void {
