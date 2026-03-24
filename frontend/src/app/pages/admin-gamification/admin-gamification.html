@@ -107,6 +107,7 @@
                 <button 
                   (click)="deleteBadge(badge.id)"
                   class="action-btn delete-btn"
+                  title="Delete this badge"
                 >
                   🗑️ Delete
                 </button>
@@ -180,3 +181,11 @@
   (badgeUpdated)="onBadgeUpdated()"
   (closed)="closeEditBadgeForm()"
 ></app-edit-badge-form>
+
+<!-- Delete Confirmation Dialog -->
+<app-delete-confirmation-dialog
+  [isVisible]="showDeleteConfirmation()"
+  [itemName]="badgeToDelete()?.name || ''"
+  (confirmed)="onDeleteConfirmed()"
+  (cancelled)="onDeleteCancelled()"
+></app-delete-confirmation-dialog>

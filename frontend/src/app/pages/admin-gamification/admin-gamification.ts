@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CreateBadgeFormComponent } from '../../components/create-badge-form/create-badge-form';
 import { EditBadgeFormComponent } from '../../components/edit-badge-form/edit-badge-form';
+import { DeleteConfirmationDialogComponent } from '../../components/delete-confirmation-dialog/delete-confirmation-dialog';
 import { BadgeAdminService, Badge } from '../../services/badge-admin.service';
 
 interface Leaderboard {
@@ -105,7 +106,7 @@ const MOCK_LEADERBOARD: Leaderboard[] = [
 @Component({
   selector: 'app-admin-gamification',
   standalone: true,
-  imports: [CommonModule, FormsModule, CreateBadgeFormComponent, EditBadgeFormComponent],
+  imports: [CommonModule, FormsModule, CreateBadgeFormComponent, EditBadgeFormComponent, DeleteConfirmationDialogComponent],
   templateUrl: './admin-gamification.html',
   styleUrl: './admin-gamification.scss'
 })
@@ -119,6 +120,8 @@ export class AdminGamification implements OnInit {
   showCreateBadgeForm = signal(false);
   showEditBadgeForm = signal(false);
   selectedBadgeForEdit = signal<Badge | null>(null);
+  showDeleteConfirmation = signal(false);
+  badgeToDelete = signal<Badge | null>(null);
 
   constructor(private badgeService: BadgeAdminService) {}
 
@@ -164,17 +167,35 @@ export class AdminGamification implements OnInit {
   }
 
   deleteBadge(id: string): void {
-    if (confirm('Are you sure you want to delete this badge?')) {
-      this.badgeService.deleteBadge(id).subscribe({
+    const badge = this.badges().find(b => b.id === id);
+    if (badge) {
+      this.badgeToDelete.set(badge);
+      this.showDeleteConfirmation.set(true);
+    }
+  }
+
+  onDeleteConfirmed(): void {
+    const badge = this.badgeToDelete();
+    if (badge) {
+      this.badgeService.deleteBadge(badge.id).subscribe({
         next: () => {
-          this.badges.set(this.badges().filter(b => b.id !== id));
+          this.badges.set(this.badges().filter(b => b.id !== badge.id));
+          this.showDeleteConfirmation.set(false);
+          this.badgeToDelete.set(null);
         },
         error: (error) => {
           console.error('Failed to delete badge:', error);
           alert('Failed to delete badge');
+          this.showDeleteConfirmation.set(false);
+          this.badgeToDelete.set(null);
         }
       });
     }
+  }
+
+  onDeleteCancelled(): void {
+    this.showDeleteConfirmation.set(false);
+    this.badgeToDelete.set(null);
   }
 
   editBadge(id: string): void {
