@@ -12,6 +12,32 @@ export class ItemService {
     private azureStorageService: AzureStorageService,
   ) {}
 
+  private transformItem(item: any) {
+    if (!item) return null;
+    const { owner, photos, ...itemData } = item;
+    
+    // Parse photos JSON - stored as array of blob names
+    let photoArray: string[] = [];
+    if (photos) {
+      try {
+        photoArray = typeof photos === 'string' ? JSON.parse(photos) : photos;
+        if (!Array.isArray(photoArray)) {
+          photoArray = [];
+        }
+      } catch (e) {
+        photoArray = [];
+      }
+    }
+
+    return {
+      ...itemData,
+      ownerName: owner?.displayName || 'Unknown',  // ← Add owner name to response
+      fraudScore: item.fraudScore ? parseFloat(item.fraudScore.toString()) : null,
+      priceValue: item.priceValue ? parseFloat(item.priceValue.toString()) : null,
+      photos: photoArray,
+    };
+  }
+
   private formatDateForPrisma(dateString?: string): string | null {
     if (!dateString) return null;
     
@@ -56,11 +82,18 @@ export class ItemService {
         expiresAt: this.formatDateForPrisma(createItemDto.expiresAt),
       },
       include: {
-        owner: true,
+        owner: {
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+            phone: true,
+          },
+        },
       },
     });
 
-    return item;
+    return this.transformItem(item);
   }
 
   async findAll() {
@@ -81,14 +114,21 @@ export class ItemService {
         },
       },
     });
-    return items;
+    return items.map(item => this.transformItem(item));
   }
 
   async findOne(id: string) {
     const item = await this.prisma.item.findUnique({
       where: { id },
       include: {
-        owner: true,
+        owner: {
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+            phone: true,
+          },
+        },
         transactions: {
           include: {
             receiver: true,
@@ -102,17 +142,25 @@ export class ItemService {
       throw new NotFoundException(`Item with ID ${id} not found`);
     }
 
-    return item;
+    return this.transformItem(item);
   }
 
   async findByOwner(ownerId: string) {
     const items = await this.prisma.item.findMany({
       where: { ownerId },
       include: {
+        owner: {
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+            phone: true,
+          },
+        },
         transactions: true,
       },
     });
-    return items;
+    return items.map(item => this.transformItem(item));
   }
 
   async update(id: string, updateItemDto: UpdateItemDto) {
@@ -134,11 +182,18 @@ export class ItemService {
         expiresAt: updateItemDto.expiresAt ? this.formatDateForPrisma(updateItemDto.expiresAt) : item.expiresAt,
       },
       include: {
-        owner: true,
+        owner: {
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+            phone: true,
+          },
+        },
       },
     });
 
-    return updatedItem;
+    return this.transformItem(updatedItem);
   }
 
   async remove(id: string) {
@@ -175,8 +230,16 @@ export class ItemService {
       where: { id: itemId },
       data: {
         photos: [...photos, photoBlobName],
-      },
-    });
+      },      include: {
+        owner: {
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+            phone: true,
+          },
+        },
+      },    });
 
     return updatedItem;
   }

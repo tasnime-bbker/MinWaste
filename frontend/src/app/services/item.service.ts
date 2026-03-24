@@ -18,6 +18,7 @@ export interface ItemResponse {
   priceValue: number;
   status: string;
   ownerId: string;
+  ownerName?: string;
   createdAt: string;
   photos?: string[];
 }

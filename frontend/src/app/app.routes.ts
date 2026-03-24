@@ -25,7 +25,7 @@ export const routes: Routes = [
     component: MapPage,
   },
   {
-    path: 'annonce/:id',
+    path: 'annonce',
     component: AnnonceDetail,
   },
   {

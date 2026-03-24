@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ItemService, ItemResponse } from '../../services/item.service';
 import { API_CONFIG } from '../../services/api.config';
+import { AnnounceNavigationService } from '../../services/announce-navigation.service';
 
 interface AnnonceData {
   id: string | number;
@@ -17,6 +18,8 @@ interface AnnonceData {
   createdAt: string;
   expiresAt?: string;
   photos?: string[];
+  ownerId: string;
+  ownerName?: string;
 }
 
 @Component({
@@ -35,7 +38,8 @@ export class AnnonceCards implements OnInit {
 
   constructor(
     private itemService: ItemService,
-    private router: Router
+    private router: Router,
+    private announceNavigationService: AnnounceNavigationService
   ) {}
 
   ngOnInit() {
@@ -50,14 +54,15 @@ export class AnnonceCards implements OnInit {
 
     this.itemService.getAllItems().subscribe({
       next: (data: ItemResponse[]) => {
-        console.log('✅ Items loaded:', data);
+        console.log('✅ Items loaded from backend:', data);
         const mappedData: AnnonceData[] = data
-          .filter(item => item.status?.toUpperCase() !== 'HIDDEN') // Hide announcements with HIDDEN status from public page
+          .filter(item => item.status?.toUpperCase() !== 'HIDDEN')
           .map(item => {
             const photoUrl = item.photos && item.photos.length > 0 
               ? `${API_CONFIG.BASE_URL}/storage/photos/${item.photos[0]}` 
               : 'assets/placeholder.jpg';
             console.log(`📸 Photo for "${item.title}":`, photoUrl);
+            console.log(`👤 Owner name for "${item.title}":`, item.ownerName); // Debug logging
             return {
               id: item.id,
               title: item.title,
@@ -71,6 +76,8 @@ export class AnnonceCards implements OnInit {
               createdAt: item.createdAt,
               expiresAt: item.expiresAt,
               photos: item.photos && item.photos.length > 0 ? item.photos : undefined,
+              ownerId: item.ownerId,
+              ownerName: item.ownerName,
             };
           });
         this.annonces.set(mappedData);
@@ -162,6 +169,33 @@ export class AnnonceCards implements OnInit {
   }
 
   openAnnonce(id: string | number): void {
-    this.router.navigate(['/annonce', id]);
+    // Find the item data from the loaded items
+    const selectedItem = this.annonces().find(item => item.id === id);
+    if (selectedItem) {
+      console.log('🔍 Selected item for navigation:', selectedItem);
+      // Convert AnnonceData back to ItemResponse format for navigation service
+      const itemResponse: ItemResponse = {
+        id: String(selectedItem.id),
+        title: selectedItem.title,
+        description: selectedItem.description || '',
+        category: selectedItem.category || '',
+        locationLat: 0,
+        locationLng: 0,
+        locationAddr: selectedItem.location?.addr || '',
+        expiresAt: selectedItem.expiresAt,
+        quantity: selectedItem.quantity,
+        priceType: selectedItem.priceType,
+        priceValue: selectedItem.priceAmount || 0,
+        status: selectedItem.status,
+        ownerId: selectedItem.ownerId,
+        ownerName: selectedItem.ownerName,
+        createdAt: selectedItem.createdAt,
+        photos: selectedItem.photos,
+      };
+      console.log('📤 Passing to navigation service:', itemResponse);
+      // Store the item in service and navigate without exposing ID in URL
+      this.announceNavigationService.setSelectedItem(itemResponse);
+      this.router.navigate(['/annonce']);
+    }
   }
 }

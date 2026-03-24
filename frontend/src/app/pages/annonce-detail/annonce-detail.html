@@ -9,9 +9,9 @@
     <article class="post-layout">
       <main class="post-main">
         <header class="post-header">
-          <div class="owner-avatar">{{ ('Owner #' + annonce.ownerId).charAt(0).toUpperCase() }}</div>
+          <div class="owner-avatar">{{ getOwnerInitial() }}</div>
           <div class="owner-meta">
-            <p class="owner-name">Owner #{{ annonce.ownerId }}</p>
+            <p class="owner-name">{{ getOwnerName() }}</p>
             <p class="post-time">Posted {{ getTimeAgo(annonce.createdAt) }} · {{ annonce.createdAt | date: 'medium' }}</p>
           </div>
           <span class="status-chip" [ngClass]="getStatusClass(annonce)">
@@ -78,9 +78,9 @@
         </section>
 
         <section class="panel">
-          <h2>Owner</h2>
+          <h2>Seller</h2>
           <ul>
-            <li><span>Owner ID</span><strong>{{ annonce.ownerId }}</strong></li>
+            <li><span>Name</span><strong>{{ getOwnerName() }}</strong></li>
           </ul>
         </section>
       </aside>

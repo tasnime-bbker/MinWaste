@@ -4,6 +4,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { NavBar } from '../../components/nav-bar/nav-bar';
 import { ItemService, ItemResponse } from '../../services/item.service';
+import { AnnounceNavigationService } from '../../services/announce-navigation.service';
+import { API_CONFIG } from '../../services/api.config';
 
 interface AnnonceDetailData {
   id: string;
@@ -19,6 +21,7 @@ interface AnnonceDetailData {
   expiresAt?: string;
   photos?: string[];
   ownerId: string;
+  ownerName?: string;
 }
 
 @Component({
@@ -33,79 +36,70 @@ export class AnnonceDetail implements OnInit, OnDestroy {
   isLoading = false;
   error: string | null = null;
 
-  private routeSubscription: Subscription | null = null;
   private annonceSubscription: Subscription | null = null;
 
   constructor(
     private readonly route: ActivatedRoute,
     private readonly itemService: ItemService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly announceNavigationService: AnnounceNavigationService
   ) {}
 
   ngOnInit(): void {
-    this.routeSubscription = this.route.paramMap.subscribe((params) => {
-      const idParam = params.get('id');
+    // Get the item from the navigation service (passed securely without exposing ID in URL)
+    const selectedItem = this.announceNavigationService.getSelectedItem();
+    
+    if (!selectedItem) {
+      this.error = 'No annonce selected. Please return and select an item.';
+      this.annonce = null;
+      this.isLoading = false;
+      return;
+    }
 
-      if (!idParam || idParam.trim() === '') {
-        this.error = 'Invalid annonce id.';
-        this.annonce = null;
-        this.isLoading = false;
-        return;
-      }
+    // Block access to HIDDEN announcements on public page
+    if (selectedItem && selectedItem.status?.toUpperCase() === 'HIDDEN') {
+      this.error = 'Annonce not found.';
+      this.annonce = null;
+      this.isLoading = false;
+      return;
+    }
 
-      this.loadAnnonce(idParam);
+    // Map the item to annonce detail format with proper photo URLs
+    this.annonce = {
+      id: selectedItem.id,
+      title: selectedItem.title,
+      description: selectedItem.description,
+      category: selectedItem.category,
+      location: { addr: selectedItem.locationAddr },
+      status: selectedItem.status,
+      priceType: selectedItem.priceType,
+      priceAmount: selectedItem.priceValue,
+      quantity: selectedItem.quantity,
+      createdAt: selectedItem.createdAt,
+      expiresAt: selectedItem.expiresAt,
+      photos: selectedItem.photos && selectedItem.photos.length > 0 
+        ? selectedItem.photos.map(blobName => this.buildPhotoUrl(blobName))
+        : [],
+      ownerId: selectedItem.ownerId,
+      ownerName: selectedItem.ownerName,
+    };
+    console.log('📋 Annonce Detail - Owner Info:', {
+      ownerId: selectedItem.ownerId,
+      ownerName: selectedItem.ownerName,
+      fullItem: selectedItem
     });
+    this.selectedPhotoIndex = 0;
+    this.isLoading = false;
   }
 
   ngOnDestroy(): void {
-    this.routeSubscription?.unsubscribe();
     this.annonceSubscription?.unsubscribe();
   }
 
-  loadAnnonce(id: string): void {
-    this.annonceSubscription?.unsubscribe();
-    this.isLoading = true;
-    this.error = null;
-
-    this.annonceSubscription = this.itemService.getItemById(id).subscribe({
-      next: (item: ItemResponse) => {
-        // Block access to HIDDEN announcements on public page
-        if (item && item.status?.toUpperCase() === 'HIDDEN') {
-          this.error = 'Annonce not found.';
-          this.isLoading = false;
-          return;
-        }
-
-        if (item) {
-          this.annonce = {
-            id: item.id,
-            title: item.title,
-            description: item.description,
-            category: item.category,
-            location: { addr: item.locationAddr },
-            status: item.status,
-            priceType: item.priceType,
-            priceAmount: item.priceValue,
-            quantity: item.quantity,
-            createdAt: item.createdAt,
-            expiresAt: item.expiresAt,
-            photos: [],
-            ownerId: item.ownerId,
-          };
-          this.selectedPhotoIndex = 0;
-          this.isLoading = false;
-          return;
-        }
-
-        this.error = 'Annonce not found.';
-        this.isLoading = false;
-      },
-      error: (err: unknown) => {
-        console.error('Error loading annonce:', err);
-        this.error = 'Failed to load annonce details.';
-        this.isLoading = false;
-      },
-    });
+  buildPhotoUrl(blobName: string): string {
+    // Construct the secure photo URL using the storage endpoint
+    // Pattern: {API_BASE_URL}/storage/photos/{blobName}
+    return `${API_CONFIG.BASE_URL}/storage/photos/${blobName}`;
   }
 
   selectPhoto(index: number): void {
@@ -126,6 +120,20 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     }
 
     return this.annonce.photos[this.selectedPhotoIndex] ?? this.annonce.photos[0];
+  }
+
+  getOwnerName(): string {
+    if (!this.annonce) {
+      return 'Seller';
+    }
+    
+    // Return owner name if available, otherwise fallback to "Seller"
+    return this.annonce.ownerName && this.annonce.ownerName.trim() ? this.annonce.ownerName : 'Seller';
+  }
+
+  getOwnerInitial(): string {
+    const ownerName = this.getOwnerName();
+    return ownerName.charAt(0).toUpperCase();
   }
 
   getEffectiveStatus(annonce: AnnonceDetailData): string {
