@@ -1,8 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { of } from 'rxjs';
-import { delay } from 'rxjs/operators';
 import { CreateBadgeFormComponent } from '../../components/create-badge-form/create-badge-form';
 import { BadgeAdminService, Badge } from '../../services/badge-admin.service';
 
@@ -127,19 +125,34 @@ export class AdminGamification implements OnInit {
 
   loadGamificationData(): void {
     this.isLoading.set(true);
-    // Simulating API calls with mock data
-    of({}).pipe(delay(700)).subscribe(() => {
-      this.badges.set([...MOCK_BADGES]);
-      this.leaderboard.set([...MOCK_LEADERBOARD]);
-      
-      // Calculate stats
-      const totalPoints = MOCK_LEADERBOARD.reduce((sum, u) => sum + u.points, 0);
-      const avgPoints = Math.round(totalPoints / MOCK_LEADERBOARD.length);
-      
-      this.totalPoints.set(totalPoints);
-      this.averagePoints.set(avgPoints);
-      this.isLoading.set(false);
+    
+    // Fetch badges from backend
+    this.badgeService.getAllBadges().subscribe({
+      next: (badges) => {
+        this.badges.set(badges);
+        this.loadLeaderboardData();
+      },
+      error: (error) => {
+        console.error('Failed to load badges:', error);
+        // Fallback to mock data on error
+        this.badges.set([...MOCK_BADGES]);
+        this.isLoading.set(false);
+      }
     });
+  }
+
+  loadLeaderboardData(): void {
+    // Simulating leaderboard API call with mock data
+    // TODO: Replace with actual backend call when available
+    this.leaderboard.set([...MOCK_LEADERBOARD]);
+    
+    // Calculate stats
+    const totalPoints = MOCK_LEADERBOARD.reduce((sum, u) => sum + u.points, 0);
+    const avgPoints = Math.round(totalPoints / MOCK_LEADERBOARD.length);
+    
+    this.totalPoints.set(totalPoints);
+    this.averagePoints.set(avgPoints);
+    this.isLoading.set(false);
   }
 
   setTab(tab: 'overview' | 'badges' | 'leaderboard'): void {
