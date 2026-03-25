@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { NavBar } from '../../components/nav-bar/nav-bar';
 import { AnnonceData, AnnonceDataService } from '../../services/annonce-data.service';
+import { API_CONFIG } from '../../services/api.config';
 
 @Component({
   selector: 'app-annonce-detail',
@@ -23,7 +24,7 @@ export class AnnonceDetail implements OnInit, OnDestroy {
   constructor(
     private readonly route: ActivatedRoute,
     private readonly annonceDataService: AnnonceDataService,
-    private readonly router: Router
+    private readonly router: Router,
   ) {}
 
   ngOnInit(): void {
@@ -46,6 +47,18 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     this.annonceSubscription?.unsubscribe();
   }
 
+  private resolvePhotoUrl(photo: string): string {
+    if (!photo) {
+      return 'assets/placeholder.jpg';
+    }
+
+    if (photo.startsWith('http://') || photo.startsWith('https://') || photo.startsWith('assets/')) {
+      return photo;
+    }
+
+    return `${API_CONFIG.BASE_URL}/storage/photos/${photo}`;
+  }
+
   loadAnnonce(id: string): void {
     this.annonceSubscription?.unsubscribe();
     this.isLoading = true;
@@ -54,7 +67,10 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     this.annonceSubscription = this.annonceDataService.getAnnonceById(id).subscribe({
       next: (annonce) => {
         if (annonce) {
-          this.annonce = annonce;
+          this.annonce = {
+            ...annonce,
+            photos: (annonce.photos ?? []).map((photo) => this.resolvePhotoUrl(photo)),
+          };
           this.selectedPhotoIndex = 0;
           this.isLoading = false;
           return;
@@ -62,8 +78,7 @@ export class AnnonceDetail implements OnInit, OnDestroy {
 
         this.loadAnnonceFromList(id);
       },
-      error: (err: unknown) => {
-        console.warn('Direct annonce query failed, trying list fallback...', err);
+      error: () => {
         this.loadAnnonceFromList(id);
       },
     });
@@ -75,7 +90,12 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     this.annonceSubscription = this.annonceDataService.getAnnonces().subscribe({
       next: (annonces) => {
         const matchedAnnonce = annonces.find((item) => item.id === id) ?? null;
-        this.annonce = matchedAnnonce;
+        this.annonce = matchedAnnonce
+          ? {
+              ...matchedAnnonce,
+              photos: (matchedAnnonce.photos ?? []).map((photo) => this.resolvePhotoUrl(photo)),
+            }
+          : null;
         this.selectedPhotoIndex = 0;
 
         if (!matchedAnnonce) {
@@ -93,10 +113,6 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     });
   }
 
-  getPhotoUrl(photos: string[]): string {
-    return photos.length > 0 ? photos[0] : 'assets/placeholder.jpg';
-  }
-
   selectPhoto(index: number): void {
     if (!this.annonce || !this.annonce.photos || index < 0 || index >= this.annonce.photos.length) {
       return;
@@ -106,15 +122,24 @@ export class AnnonceDetail implements OnInit, OnDestroy {
   }
 
   getSelectedPhoto(): string {
-    if (!this.annonce) {
-      return 'assets/placeholder.jpg';
-    }
-
-    if (!this.annonce.photos || this.annonce.photos.length === 0) {
+    if (!this.annonce || !this.annonce.photos || this.annonce.photos.length === 0) {
       return 'assets/placeholder.jpg';
     }
 
     return this.annonce.photos[this.selectedPhotoIndex] ?? this.annonce.photos[0];
+  }
+
+  getOwnerName(): string {
+    if (!this.annonce) {
+      return 'Seller';
+    }
+
+    return this.annonce.owner?.displayName?.trim() || 'Seller';
+  }
+
+  getOwnerInitial(): string {
+    const ownerName = this.getOwnerName();
+    return ownerName.charAt(0).toUpperCase();
   }
 
   getEffectiveStatus(annonce: AnnonceData): string {
@@ -135,6 +160,7 @@ export class AnnonceDetail implements OnInit, OnDestroy {
   getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
       active: 'Available',
+      pending: 'Available',
       expired: 'Expired',
       unavailable: 'Unavailable',
     };

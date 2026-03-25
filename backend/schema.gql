@@ -30,7 +30,7 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
-type Annonce {
+type Item {
   id: String!
   ownerId: String!
   title: String!
@@ -39,6 +39,7 @@ type Annonce {
   photos: [String!]!
   location: Location
   status: ItemStatus!
+  suggestedCategory: [String!]
   fraudScore: Float
   createdAt: DateTime!
   expiresAt: DateTime
@@ -52,8 +53,8 @@ type Annonce {
 enum ItemStatus {
   EXPIRED
   ACTIVE
-  UNAVAILABLE
   HIDDEN
+  UNAVAILABLE
 }
 
 enum PriceType {
@@ -63,9 +64,14 @@ enum PriceType {
 }
 
 type Query {
-  annonces: [Annonce!]!
-  annonce(id: String!): Annonce
-  annoncesByCategory(category: String!): [Annonce!]!
-  annoncesByStatus(status: String!): [Annonce!]!
-  annoncesByOwnerId(ownerId: String!): [Annonce!]!
+  annonces: [Item!]!
+  items: [Item!]!
+  annonce(id: String!): Item
+  item(id: String!): Item
+  annoncesByCategory(category: String!): [Item!]!
+  itemsByCategory(category: String!): [Item!]!
+  itemsByStatus(status: String!): [Item!]!
+  itemsByOwnerId(ownerId: String!): [Item!]!
+  annoncesByStatus(status: String!): [Item!]!
+  annoncesByOwnerId(ownerId: String!): [Item!]!
 }

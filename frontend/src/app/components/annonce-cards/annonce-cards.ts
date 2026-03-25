@@ -1,7 +1,26 @@
 import { Component, Input, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { AnnonceDataService, AnnonceData } from '../../services/annonce-data.service';
+import { ItemService, ItemResponse } from '../../services/item.service';
+import { API_CONFIG } from '../../services/api.config';
+import { AnnounceNavigationService } from '../../services/announce-navigation.service';
+
+interface AnnonceData {
+  id: string | number;
+  title: string;
+  description?: string;
+  category?: string;
+  location?: { addr: string };
+  status: string;
+  priceType: string;
+  priceAmount?: number;
+  quantity: number;
+  createdAt: string;
+  expiresAt?: string;
+  photos?: string[];
+  ownerId: string;
+  ownerName?: string;
+}
 
 @Component({
   selector: 'app-annonce-cards',
@@ -18,8 +37,9 @@ export class AnnonceCards implements OnInit {
   error = signal<string | null>(null);
 
   constructor(
-    private annonceDataService: AnnonceDataService,
-    private router: Router
+    private itemService: ItemService,
+    private router: Router,
+    private announceNavigationService: AnnounceNavigationService
   ) {}
 
   ngOnInit() {
@@ -30,19 +50,43 @@ export class AnnonceCards implements OnInit {
     this.isLoading.set(true);
     this.error.set(null);
 
-    console.log('📡 Fetching announcements from GraphQL...');
+    console.log('📡 Fetching items from REST API...');
 
-    this.annonceDataService.getAnnonces().subscribe({
-      next: (data) => {
-        console.log('✅ Announcements loaded:', data);
-        this.annonces.set(data);
+    this.itemService.getAllItems().subscribe({
+      next: (data: ItemResponse[]) => {
+        console.log('✅ Items loaded from backend:', data);
+        const mappedData: AnnonceData[] = data
+          .filter(item => item.status?.toUpperCase() !== 'HIDDEN')
+          .map(item => {
+            const photoUrl = item.photos && item.photos.length > 0 
+              ? `${API_CONFIG.BASE_URL}/storage/photos/${item.photos[0]}` 
+              : 'assets/placeholder.jpg';
+            console.log(`📸 Photo for "${item.title}":`, photoUrl);
+            console.log(`👤 Owner name for "${item.title}":`, item.ownerName); // Debug logging
+            return {
+              id: item.id,
+              title: item.title,
+              description: item.description,
+              category: item.category,
+              location: { addr: item.locationAddr },
+              status: item.status,
+              priceType: item.priceType,
+              priceAmount: item.priceValue,
+              quantity: item.quantity,
+              createdAt: item.createdAt,
+              expiresAt: item.expiresAt,
+              photos: item.photos && item.photos.length > 0 ? item.photos : undefined,
+              ownerId: item.ownerId,
+              ownerName: item.ownerName,
+            };
+          });
+        this.annonces.set(mappedData);
         this.isLoading.set(false);
       },
-      error: (err) => {
-        console.error('❌ Error loading annonces:', err);
+      error: (err: any) => {
+        console.error('❌ Error loading items:', err);
         console.error('Error message:', err.message);
-        console.error('Network error:', err.networkError);
-        console.error('GraphQL errors:', err.graphQLErrors);
+        console.error('Network error:', err.error);
         
         this.error.set(`Failed to load announcements: ${err.message || 'Unknown error'}`);
         this.isLoading.set(false);
@@ -50,8 +94,21 @@ export class AnnonceCards implements OnInit {
     });
   }
 
-  getPhotoUrl(photos: string[]): string {
-    return photos && photos.length > 0 ? photos[0] : 'assets/placeholder.jpg';
+  getPhotoUrl(photos: string[] | undefined): string {
+    if (!photos || photos.length === 0) {
+      return 'assets/placeholder.jpg';
+    }
+    
+    const photoPath = photos[0];
+    
+    // If photo is already an asset path (e.g., 'assets/sandwish.jpg'), return as-is
+    if (photoPath.startsWith('assets/')) {
+      return photoPath;
+    }
+    
+    // Otherwise treat as blob name and construct storage URL
+    // Pattern: {API_BASE_URL}/storage/photos/{blobName}
+    return `${API_CONFIG.BASE_URL}/storage/photos/${photoPath}`;
   }
 
   getStatusBadgeClass(status: string): string {
@@ -61,6 +118,7 @@ export class AnnonceCards implements OnInit {
   getStatusLabel(status: string): string {
     const labels: { [key: string]: string } = {
       'active': 'Available',
+      'pending': 'Available',
       'expired': 'Expired',
       'unavailable': 'Unavailable'
     };
@@ -116,7 +174,29 @@ export class AnnonceCards implements OnInit {
     return `${diffDays}d ago`;
   }
 
-  openAnnonce(id: string): void {
-    this.router.navigate(['/annonce', id]);
+  openAnnonce(id: string | number): void {
+    const selectedItem = this.annonces().find(item => item.id === id);
+    if (selectedItem) {
+      const itemResponse: ItemResponse = {
+        id: String(selectedItem.id),
+        title: selectedItem.title,
+        description: selectedItem.description || '',
+        category: selectedItem.category || '',
+        locationLat: 0,
+        locationLng: 0,
+        locationAddr: selectedItem.location?.addr || '',
+        expiresAt: selectedItem.expiresAt,
+        quantity: selectedItem.quantity,
+        priceType: selectedItem.priceType,
+        priceValue: selectedItem.priceAmount || 0,
+        status: selectedItem.status,
+        ownerId: selectedItem.ownerId,
+        ownerName: selectedItem.ownerName,
+        createdAt: selectedItem.createdAt,
+        photos: selectedItem.photos,
+      };
+      this.announceNavigationService.setSelectedItem(itemResponse);
+      this.router.navigate(['/annonce', String(selectedItem.id)]);
+    }
   }
 }

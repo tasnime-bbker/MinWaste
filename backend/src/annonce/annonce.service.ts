@@ -1,55 +1,62 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { ItemStatus } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import { ItemStatus } from './annonce.entity';
 
 @Injectable()
 export class AnnonceService {
   constructor(private prisma: PrismaService) {}
 
-  private normalizePhotos(photos: unknown): string[] {
-    if (Array.isArray(photos)) {
-      return photos.map((value) => String(value));
+  private transformItem(item: any) {
+    if (!item) return null;
+    const { owner, photos, ...itemData } = item;
+
+    let photoArray: string[] = [];
+    if (photos) {
+      try {
+        photoArray = typeof photos === 'string' ? JSON.parse(photos) : photos;
+        if (!Array.isArray(photoArray)) {
+          photoArray = [];
+        }
+      } catch (e) {
+        photoArray = [];
+      }
     }
 
-    return [];
-  }
-
-  private transformAnnonce(annonce: any) {
-    if (!annonce) {
-      return null;
-    }
+    const ownerReviews = Array.isArray(owner?.reviewsReceived)
+      ? owner.reviewsReceived.map((review: any) => ({
+          id: review.id,
+          rating: review.rating,
+          comment: review.comment,
+          createdAt: review.createdAt,
+          reviewerName: review.reviewer?.displayName ?? `User ${review.reviewerId}`,
+        }))
+      : [];
 
     return {
-      ...annonce,
-      photos: this.normalizePhotos(annonce.photos),
+      ...itemData,
       location: {
-        lat: annonce.locationLat,
-        lng: annonce.locationLng,
-        addr: annonce.locationAddr,
+        lat: item.locationLat,
+        lng: item.locationLng,
+        addr: item.locationAddr,
       },
-      fraudScore: annonce.fraudScore ? parseFloat(annonce.fraudScore.toString()) : 0,
-      priceValue: annonce.priceValue ? parseFloat(annonce.priceValue.toString()) : 0,
-      owner: annonce.owner
+      ownerName: owner?.displayName || 'Unknown',
+      fraudScore: item.fraudScore ? parseFloat(item.fraudScore.toString()) : null,
+      priceValue: item.priceValue ? parseFloat(item.priceValue.toString()) : null,
+      photos: photoArray,
+      owner: owner
         ? {
-            ...annonce.owner,
-            fraudScore: annonce.owner.fraudScore ? parseFloat(annonce.owner.fraudScore.toString()) : 0,
-            badges: Array.isArray(annonce.owner.badges) ? annonce.owner.badges : [],
+            ...owner,
+            badges: Array.isArray(owner.badges) ? owner.badges : [],
+            fraudScore: owner.fraudScore ? parseFloat(owner.fraudScore.toString()) : 0,
           }
         : null,
-      ownerReviews: Array.isArray(annonce.owner?.reviewsReceived)
-        ? annonce.owner.reviewsReceived.map((review: any) => ({
-            id: review.id,
-            rating: review.rating,
-            comment: review.comment,
-            createdAt: review.createdAt,
-            reviewerName: review.reviewer?.displayName ?? `User ${review.reviewerId}`,
-          }))
-        : [],
+      ownerReviews,
     };
   }
 
-  async findAll() {
-    const annonces = await this.prisma.item.findMany({
+  async findAll(includeHidden: boolean = false) {
+    const items = await this.prisma.item.findMany({
+      where: includeHidden ? {} : { status: { not: 'HIDDEN' } },
       include: {
         owner: {
           select: {
@@ -78,11 +85,11 @@ export class AnnonceService {
         createdAt: 'desc',
       },
     });
-    return annonces.map(a => this.transformAnnonce(a));
+    return items.map((item) => this.transformItem(item));
   }
 
   async findOne(id: string) {
-    const annonce = await this.prisma.item.findUnique({
+    const item = await this.prisma.item.findUnique({
       where: { id },
       include: {
         owner: {
@@ -109,12 +116,15 @@ export class AnnonceService {
         },
       },
     });
-    return this.transformAnnonce(annonce);
+    return this.transformItem(item);
   }
 
-  async findByCategory(category: string) {
-    const annonces = await this.prisma.item.findMany({
-      where: { category },
+  async findByCategory(category: string, includeHidden: boolean = false) {
+    const items = await this.prisma.item.findMany({
+      where: {
+        category,
+        ...(includeHidden ? {} : { status: { not: 'HIDDEN' } }),
+      },
       include: {
         owner: {
           select: {
@@ -143,12 +153,12 @@ export class AnnonceService {
         createdAt: 'desc',
       },
     });
-    return annonces.map(a => this.transformAnnonce(a));
+    return items.map((item) => this.transformItem(item));
   }
 
-  async findByStatus(status: ItemStatus) {
-    const annonces = await this.prisma.item.findMany({
-      where: { status },
+  async findByStatus(status: ItemStatus | string) {
+    const items = await this.prisma.item.findMany({
+      where: { status: status as any },
       include: {
         owner: {
           select: {
@@ -177,12 +187,15 @@ export class AnnonceService {
         createdAt: 'desc',
       },
     });
-    return annonces.map(a => this.transformAnnonce(a));
+    return items.map((item) => this.transformItem(item));
   }
 
-  async findByOwnerId(ownerId: string) {
-    const annonces = await this.prisma.item.findMany({
-      where: { ownerId },
+  async findByOwnerId(ownerId: string, includeHidden: boolean = false) {
+    const items = await this.prisma.item.findMany({
+      where: {
+        ownerId,
+        ...(includeHidden ? {} : { status: { not: 'HIDDEN' } }),
+      },
       include: {
         owner: {
           select: {
@@ -211,6 +224,43 @@ export class AnnonceService {
         createdAt: 'desc',
       },
     });
-    return annonces.map(a => this.transformAnnonce(a));
+    return items.map((item) => this.transformItem(item));
+  }
+
+  async updateStatus(id: string, status: any) {
+    const item = await this.prisma.item.update({
+      where: { id },
+      data: { status },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+            points: true,
+            badges: true,
+          },
+        },
+      },
+    });
+    return this.transformItem(item);
+  }
+
+  async delete(id: string) {
+    const item = await this.prisma.item.delete({
+      where: { id },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+            points: true,
+            badges: true,
+          },
+        },
+      },
+    });
+    return this.transformItem(item);
   }
 }

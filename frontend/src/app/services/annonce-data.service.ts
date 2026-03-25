@@ -64,7 +64,10 @@ export class AnnonceDataService {
       .valueChanges.pipe(
         map((result: any) => {
           console.log('GraphQL Response:', result);
-          return result.data?.annonces || [];
+          // Filter out HIDDEN announcements from public view
+          return (result.data?.annonces || []).filter(
+            (annonce: AnnonceData) => annonce.status?.toUpperCase() !== 'HIDDEN'
+          );
         })
       );
   }
@@ -84,7 +87,12 @@ export class AnnonceDataService {
         query: GET_ANNONCES_BY_CATEGORY,
         variables: { category },
       })
-      .valueChanges.pipe(map((result: any) => result.data?.annoncesByCategory || []));
+      .valueChanges.pipe(map((result: any) => {
+        // Filter out HIDDEN announcements from public view
+        return (result.data?.annoncesByCategory || []).filter(
+          (annonce: AnnonceData) => annonce.status?.toUpperCase() !== 'HIDDEN'
+        );
+      }));
   }
 
   getAnnoncesByStatus(status: string): Observable<AnnonceData[]> {
@@ -93,7 +101,12 @@ export class AnnonceDataService {
         query: GET_ANNONCES_BY_STATUS,
         variables: { status },
       })
-      .valueChanges.pipe(map((result: any) => result.data?.annoncesByStatus || []));
+      .valueChanges.pipe(map((result: any) => {
+        // Filter out HIDDEN announcements from public view
+        return (result.data?.annoncesByStatus || []).filter(
+          (annonce: AnnonceData) => annonce.status?.toUpperCase() !== 'HIDDEN'
+        );
+      }));
   }
 
   getAnnoncesByOwnerId(ownerId: string): Observable<AnnonceData[]> {
@@ -102,6 +115,11 @@ export class AnnonceDataService {
         query: GET_ANNONCES_BY_OWNER_ID,
         variables: { ownerId },
       })
-      .valueChanges.pipe(map((result: any) => result.data?.annoncesByOwnerId || []));
+      .valueChanges.pipe(map((result: any) => {
+        // Filter out HIDDEN announcements from public view
+        return (result.data?.annoncesByOwnerId || []).filter(
+          (annonce: AnnonceData) => annonce.status?.toUpperCase() !== 'HIDDEN'
+        );
+      }));
   }
 }

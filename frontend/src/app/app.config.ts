@@ -1,4 +1,4 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, inject } from '@angular/core';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection, inject } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideApollo } from 'apollo-angular';
 import { provideHttpClient } from '@angular/common/http';
@@ -10,6 +10,7 @@ import { apolloOptionsFactory } from './apollo/apollo-config';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideHttpClient(),
     provideApollo(() => apolloOptionsFactory(inject(HttpLink))),

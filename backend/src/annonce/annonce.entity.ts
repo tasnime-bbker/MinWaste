@@ -1,7 +1,18 @@
 import { ObjectType, Field, Float, Int, registerEnumType } from '@nestjs/graphql';
-import { ItemStatus, PriceType } from '@prisma/client';
 
-// Register Prisma enums for GraphQL
+export enum ItemStatus {
+  EXPIRED = 'EXPIRED',
+  ACTIVE = 'ACTIVE',
+  HIDDEN = 'HIDDEN',
+  UNAVAILABLE = 'UNAVAILABLE',
+}
+
+export enum PriceType {
+  FREE = 'FREE',
+  UNIT = 'UNIT',
+  BULK = 'BULK',
+}
+
 registerEnumType(ItemStatus, {
   name: 'ItemStatus',
 });
@@ -62,7 +73,7 @@ export class OwnerReview {
 }
 
 @ObjectType()
-export class Annonce {
+export class Item {
   @Field()
   id: string;
 
@@ -86,6 +97,9 @@ export class Annonce {
 
   @Field(() => ItemStatus)
   status: ItemStatus;
+
+  @Field(() => [String], { nullable: true })
+  suggestedCategory?: string[];
 
   @Field(() => Float, { nullable: true })
   fraudScore?: number;

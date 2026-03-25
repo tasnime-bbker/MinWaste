@@ -191,7 +191,19 @@ export class Buy implements OnInit {
   }
 
   getPhotoUrl(photos: string[]): string {
-    return photos.length > 0 ? photos[0] : 'assets/placeholder.jpg';
+    if (!photos || photos.length === 0) {
+      return 'assets/placeholder.jpg';
+    }
+    
+    const photoPath = photos[0];
+    
+    // If photo is already an asset path, return as-is
+    if (photoPath.startsWith('assets/')) {
+      return photoPath;
+    }
+    
+    // Otherwise treat as blob name and construct storage URL
+    return `${(window as any).__API_BASE_URL__ || 'http://localhost:3000/api'}/storage/photos/${photoPath}`;
   }
 
   getStatusLabel(status: string): string {

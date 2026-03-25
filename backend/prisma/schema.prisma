@@ -1,8 +1,6 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
+  binaryTargets = ["windows"]
 }
 
 datasource db {
@@ -136,4 +134,3 @@ enum TxStatus {
   CONFIRMED_SENDER
   CONFIRMED
 }
-

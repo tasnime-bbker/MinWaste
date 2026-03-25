@@ -9,9 +9,9 @@
     <article class="post-layout">
       <main class="post-main">
         <header class="post-header">
-          <div class="owner-avatar">{{ (annonce.owner?.displayName || 'U').charAt(0).toUpperCase() }}</div>
+          <div class="owner-avatar">{{ getOwnerInitial() }}</div>
           <div class="owner-meta">
-            <p class="owner-name">{{ annonce.owner?.displayName || ('Owner #' + annonce.ownerId) }}</p>
+            <p class="owner-name">{{ getOwnerName() }}</p>
             <p class="post-time">Posted {{ getTimeAgo(annonce.createdAt) }} · {{ annonce.createdAt | date: 'medium' }}</p>
           </div>
           <span class="status-chip" [ngClass]="getStatusClass(annonce)">
@@ -26,7 +26,7 @@
           <img [src]="getSelectedPhoto()" [alt]="annonce.title" />
         </div>
 
-        @if (annonce.photos.length > 1) {
+        @if (annonce.photos && annonce.photos.length > 1) {
           <div class="gallery-strip">
             @for (photo of annonce.photos; track $index) {
               <button
@@ -55,9 +55,7 @@
             @if (annonce.expiresAt) {
               <span class="meta-chip">⏳ Expires {{ annonce.expiresAt | date: 'mediumDate' }}</span>
             }
-            <span class="meta-chip">🛡️ Risk: {{ getFraudLevel(annonce.fraudScore) }}</span>
           </div>
-
         </section>
       </main>
 
@@ -65,7 +63,7 @@
         <section class="panel">
           <h2>Price & Action</h2>
           <div class="price-block">
-            @if (annonce.priceType.toLowerCase() === 'free') {
+            @if (annonce.priceType === 'FREE' || annonce.priceType === 'free') {
               <p class="value">Free</p>
             } @else {
               <p class="value">{{ annonce.priceValue | number: '1.2-2' }} DT</p>
@@ -80,11 +78,9 @@
         </section>
 
         <section class="panel">
-          <h2>Owner</h2>
+          <h2>Seller</h2>
           <ul>
-            <li><span>Owner Name</span><strong>{{ annonce.owner?.displayName || 'Unknown' }}</strong></li>
-            <li><span>Owner Email</span><strong>{{ annonce.owner?.email || 'Not provided' }}</strong></li>
-            <li><span>Owner Points</span><strong>{{ annonce.owner?.points ?? 0 }}</strong></li>
+            <li><span>Name</span><strong>{{ getOwnerName() }}</strong></li>
           </ul>
 
           <div class="seller-rating-card">
