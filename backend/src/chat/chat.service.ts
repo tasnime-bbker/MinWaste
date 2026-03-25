@@ -1,353 +1,302 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChatMessage } from './chat.types';
 
 interface OpenConversationInput {
-  currentUserId: number;
-  otherUserId: number;
+  currentUserId: string;
+  otherUserId: string;
+}
+
+export interface ConversationSummary {
+  id: string;
+  otherParticipant: {
+    id: string;
+    displayName: string;
+  };
+  updatedAt: string;
+  createdAt: string;
+  lastMessage: {
+    id: string;
+    text: string;
+    createdAt: string;
+    senderId: string;
+    senderName: string;
+  } | null;
+}
+
+export interface ChatUserSummary {
+  id: string;
+  displayName: string;
+  email: string;
 }
 
 @Injectable()
 export class ChatService {
-  private ensureSchemaPromise: Promise<void> | null = null;
-
   constructor(private readonly prisma: PrismaService) {}
 
-  private async ensureChatSchemaReady(): Promise<void> {
-    if (this.ensureSchemaPromise) {
-      return this.ensureSchemaPromise;
-    }
+  async getAvailableUsers(limit = 20): Promise<ChatUserSummary[]> {
+    const users = await this.prisma.user.findMany({
+      where: {
+        status: 'ACTIVE',
+      },
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+      },
+      orderBy: {
+        createdAt: 'asc',
+      },
+      take: limit,
+    });
 
-    this.ensureSchemaPromise = (async () => {
-      await this.prisma.$executeRawUnsafe(`
-        CREATE TABLE IF NOT EXISTS conversations (
-          id SERIAL PRIMARY KEY,
-          participant_one_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-          participant_two_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-          created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-        );
-      `);
-
-      await this.prisma.$executeRawUnsafe(`
-        CREATE UNIQUE INDEX IF NOT EXISTS conversations_participant_one_id_participant_two_id_key
-        ON conversations(participant_one_id, participant_two_id);
-      `);
-
-      await this.prisma.$executeRawUnsafe(`
-        CREATE INDEX IF NOT EXISTS conversations_participant_one_id_participant_two_id_idx
-        ON conversations(participant_one_id, participant_two_id);
-      `);
-
-      await this.prisma.$executeRawUnsafe(`
-        CREATE TABLE IF NOT EXISTS private_messages (
-          id SERIAL PRIMARY KEY,
-          conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
-          sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-          text TEXT NOT NULL,
-          created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-        );
-      `);
-
-      await this.prisma.$executeRawUnsafe(`
-        CREATE INDEX IF NOT EXISTS private_messages_conversation_id_created_at_idx
-        ON private_messages(conversation_id, created_at);
-      `);
-
-      await this.prisma.$executeRawUnsafe(`
-        CREATE INDEX IF NOT EXISTS private_messages_sender_id_idx
-        ON private_messages(sender_id);
-      `);
-    })();
-
-    return this.ensureSchemaPromise;
+    return users.map((user) => ({
+      id: user.id,
+      displayName: user.displayName ?? `User ${user.id}`,
+      email: user.email,
+    }));
   }
 
-  private isTableMissingError(error: unknown): boolean {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2021';
-  }
-
-  private async withChatSchemaRetry<T>(operation: () => Promise<T>): Promise<T> {
-    try {
-      return await operation();
-    } catch (error) {
-      if (!this.isTableMissingError(error)) {
-        throw error;
-      }
-
-      await this.ensureChatSchemaReady();
-      return operation();
-    }
-  }
-
-  async openConversation(input: OpenConversationInput) {
-    const currentUserId = Number(input.currentUserId);
-    const otherUserId = Number(input.otherUserId);
-
-    if (!Number.isInteger(currentUserId) || !Number.isInteger(otherUserId)) {
-      throw new BadRequestException('Both currentUserId and otherUserId must be valid integers.');
-    }
+  async openConversation(input: OpenConversationInput): Promise<ConversationSummary> {
+    const currentUserId = this.normalizeUserId(input.currentUserId, 'currentUserId');
+    const otherUserId = this.normalizeUserId(input.otherUserId, 'otherUserId');
 
     if (currentUserId === otherUserId) {
       throw new BadRequestException('You cannot open a conversation with yourself.');
     }
 
-    const [participantOneId, participantTwoId] = this.normalizeParticipants(currentUserId, otherUserId);
-
-    const conversation = await this.withChatSchemaRetry(() =>
-      this.prisma.conversation.upsert({
-        where: {
-          participantOneId_participantTwoId: {
-            participantOneId,
-            participantTwoId,
-          },
-        },
-        update: {},
-        create: {
-          participantOneId,
-          participantTwoId,
-        },
-        include: {
-          participantOne: {
-            select: {
-              id: true,
-              displayName: true,
-            },
-          },
-          participantTwo: {
-            select: {
-              id: true,
-              displayName: true,
-            },
-          },
-          messages: {
-            orderBy: { createdAt: 'desc' },
-            take: 1,
-            include: {
-              sender: {
-                select: {
-                  id: true,
-                  displayName: true,
-                },
-              },
-            },
-          },
-        },
+    const [currentUser, otherUser] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: currentUserId },
+        select: { id: true, displayName: true },
       }),
-    );
+      this.prisma.user.findUnique({
+        where: { id: otherUserId },
+        select: { id: true, displayName: true },
+      }),
+    ]);
 
-    return this.toConversationSummary(conversation, currentUserId);
-  }
-
-  async getConversationsForUser(userId: number) {
-    const normalizedUserId = Number(userId);
-
-    if (!Number.isInteger(normalizedUserId)) {
-      throw new BadRequestException('userId must be a valid integer.');
+    if (!currentUser || !otherUser) {
+      throw new BadRequestException('One or both users do not exist.');
     }
 
-    const conversations = await this.withChatSchemaRetry(() =>
-      this.prisma.conversation.findMany({
-        where: {
-          OR: [{ participantOneId: normalizedUserId }, { participantTwoId: normalizedUserId }],
-        },
-        include: {
-          participantOne: {
-            select: {
-              id: true,
-              displayName: true,
-            },
-          },
-          participantTwo: {
-            select: {
-              id: true,
-              displayName: true,
-            },
-          },
-          messages: {
-            orderBy: { createdAt: 'desc' },
-            take: 1,
-            include: {
-              sender: {
-                select: {
-                  id: true,
-                  displayName: true,
-                },
-              },
-            },
+    const pair = this.normalizeParticipants(currentUserId, otherUserId);
+    const existingMessage = await this.prisma.message.findFirst({
+      where: {
+        OR: [
+          { senderId: pair[0], receiverId: pair[1] },
+          { senderId: pair[1], receiverId: pair[0] },
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            displayName: true,
           },
         },
-        orderBy: {
-          updatedAt: 'desc',
-        },
-      }),
-    );
-
-    return conversations.map((conversation) => this.toConversationSummary(conversation, normalizedUserId));
-  }
-
-  async getMessages(conversationId: number, currentUserId: number): Promise<ChatMessage[]> {
-    const normalizedConversationId = Number(conversationId);
-    const normalizedUserId = Number(currentUserId);
-
-    if (!Number.isInteger(normalizedConversationId) || !Number.isInteger(normalizedUserId)) {
-      throw new BadRequestException('conversationId and userId must be valid integers.');
-    }
-
-    const conversation = await this.withChatSchemaRetry(() =>
-      this.prisma.conversation.findUnique({
-        where: { id: normalizedConversationId },
-        select: {
-          id: true,
-          participantOneId: true,
-          participantTwoId: true,
-        },
-      }),
-    );
-
-    if (!conversation) {
-      throw new BadRequestException('Conversation not found.');
-    }
-
-    this.assertParticipant(conversation.participantOneId, conversation.participantTwoId, normalizedUserId);
-
-    const messages = await this.withChatSchemaRetry(() =>
-      this.prisma.privateMessage.findMany({
-        where: { conversationId: normalizedConversationId },
-        orderBy: { createdAt: 'asc' },
-      }),
-    );
-
-    return messages.map((message) => {
-      const recipientId =
-        conversation.participantOneId === message.senderId
-          ? conversation.participantTwoId
-          : conversation.participantOneId;
-
-      return {
-        id: message.id,
-        conversationId: message.conversationId,
-        senderId: message.senderId,
-        recipientId,
-        text: message.text,
-        createdAt: message.createdAt.toISOString(),
-      };
+      },
     });
+
+    const now = new Date().toISOString();
+
+    return {
+      id: this.toConversationId(pair[0], pair[1]),
+      otherParticipant: {
+        id: otherUser.id,
+        displayName: otherUser.displayName ?? `User ${otherUser.id}`,
+      },
+      updatedAt: existingMessage?.createdAt.toISOString() ?? now,
+      createdAt: existingMessage?.createdAt.toISOString() ?? now,
+      lastMessage: existingMessage
+        ? {
+            id: existingMessage.id,
+            text: existingMessage.content,
+            createdAt: existingMessage.createdAt.toISOString(),
+            senderId: existingMessage.senderId,
+            senderName: existingMessage.sender.displayName ?? `User ${existingMessage.sender.id}`,
+          }
+        : null,
+    };
   }
 
-  async createMessage(conversationId: number, senderId: number, text: string): Promise<ChatMessage> {
-    const normalizedConversationId = Number(conversationId);
-    const normalizedSenderId = Number(senderId);
-    const normalizedText = text?.trim();
+  async getConversationsForUser(userId: string): Promise<ConversationSummary[]> {
+    const normalizedUserId = this.normalizeUserId(userId, 'userId');
 
-    if (!Number.isInteger(normalizedConversationId) || !Number.isInteger(normalizedSenderId)) {
-      throw new BadRequestException('conversationId and senderId must be valid integers.');
+    const [currentUser, messages] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: normalizedUserId },
+        select: { id: true },
+      }),
+      this.prisma.message.findMany({
+        where: {
+          OR: [{ senderId: normalizedUserId }, { receiverId: normalizedUserId }],
+        },
+        include: {
+          sender: {
+            select: {
+              id: true,
+              displayName: true,
+            },
+          },
+          receiver: {
+            select: {
+              id: true,
+              displayName: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    if (!currentUser) {
+      throw new BadRequestException('User not found.');
     }
+
+    const conversationsById = new Map<string, ConversationSummary>();
+
+    for (const message of messages) {
+      const [participantOneId, participantTwoId] = this.normalizeParticipants(message.senderId, message.receiverId);
+      const conversationId = this.toConversationId(participantOneId, participantTwoId);
+
+      if (conversationsById.has(conversationId)) {
+        continue;
+      }
+
+      const otherParticipant =
+        message.senderId === normalizedUserId
+          ? message.receiver
+          : message.sender;
+
+      conversationsById.set(conversationId, {
+        id: conversationId,
+        otherParticipant: {
+          id: otherParticipant.id,
+          displayName: otherParticipant.displayName ?? `User ${otherParticipant.id}`,
+        },
+        updatedAt: message.createdAt.toISOString(),
+        createdAt: message.createdAt.toISOString(),
+        lastMessage: {
+          id: message.id,
+          text: message.content,
+          createdAt: message.createdAt.toISOString(),
+          senderId: message.senderId,
+          senderName: message.sender.displayName ?? `User ${message.sender.id}`,
+        },
+      });
+    }
+
+    return Array.from(conversationsById.values()).sort(
+      (a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt),
+    );
+  }
+
+  async getMessages(conversationId: string, currentUserId: string): Promise<ChatMessage[]> {
+    const normalizedCurrentUserId = this.normalizeUserId(currentUserId, 'userId');
+    const [participantOneId, participantTwoId] = this.parseConversationId(conversationId);
+
+    this.assertParticipant(participantOneId, participantTwoId, normalizedCurrentUserId);
+
+    const messages = await this.prisma.message.findMany({
+      where: {
+        OR: [
+          { senderId: participantOneId, receiverId: participantTwoId },
+          { senderId: participantTwoId, receiverId: participantOneId },
+        ],
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    return messages.map((message) => ({
+      id: message.id,
+      conversationId: this.toConversationId(participantOneId, participantTwoId),
+      senderId: message.senderId,
+      recipientId: message.receiverId,
+      text: message.content,
+      createdAt: message.createdAt.toISOString(),
+    }));
+  }
+
+  async createMessage(conversationId: string, senderId: string, text: string): Promise<ChatMessage> {
+    const normalizedSenderId = this.normalizeUserId(senderId, 'senderId');
+    const [participantOneId, participantTwoId] = this.parseConversationId(conversationId);
+    const normalizedText = text?.trim();
 
     if (!normalizedText) {
       throw new BadRequestException('Message text is required.');
     }
 
-    const conversation = await this.withChatSchemaRetry(() =>
-      this.prisma.conversation.findUnique({
-        where: { id: normalizedConversationId },
-        select: {
-          id: true,
-          participantOneId: true,
-          participantTwoId: true,
-        },
-      }),
-    );
+    this.assertParticipant(participantOneId, participantTwoId, normalizedSenderId);
 
-    if (!conversation) {
-      throw new BadRequestException('Conversation not found.');
+    const recipientId = participantOneId === normalizedSenderId ? participantTwoId : participantOneId;
+
+    const [sender, recipient] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: normalizedSenderId }, select: { id: true } }),
+      this.prisma.user.findUnique({ where: { id: recipientId }, select: { id: true } }),
+    ]);
+
+    if (!sender || !recipient) {
+      throw new BadRequestException('Sender or recipient not found.');
     }
 
-    this.assertParticipant(conversation.participantOneId, conversation.participantTwoId, normalizedSenderId);
-
-    const message = await this.withChatSchemaRetry(() =>
-      this.prisma.privateMessage.create({
-        data: {
-          conversationId: normalizedConversationId,
-          senderId: normalizedSenderId,
-          text: normalizedText,
-        },
-      }),
-    );
-
-    await this.withChatSchemaRetry(() =>
-      this.prisma.conversation.update({
-        where: { id: normalizedConversationId },
-        data: {
-          updatedAt: new Date(),
-        },
-      }),
-    );
-
-    const recipientId =
-      conversation.participantOneId === normalizedSenderId
-        ? conversation.participantTwoId
-        : conversation.participantOneId;
+    const message = await this.prisma.message.create({
+      data: {
+        senderId: normalizedSenderId,
+        receiverId: recipientId,
+        content: normalizedText,
+      },
+    });
 
     return {
       id: message.id,
-      conversationId: message.conversationId,
+      conversationId: this.toConversationId(participantOneId, participantTwoId),
       senderId: message.senderId,
-      recipientId,
-      text: message.text,
+      recipientId: message.receiverId,
+      text: message.content,
       createdAt: message.createdAt.toISOString(),
     };
   }
 
-  private normalizeParticipants(a: number, b: number): [number, number] {
+  private normalizeUserId(value: string, fieldName: string): string {
+    const normalized = value?.trim();
+
+    if (!normalized) {
+      throw new BadRequestException(`${fieldName} is required.`);
+    }
+
+    return normalized;
+  }
+
+  private normalizeParticipants(a: string, b: string): [string, string] {
     return a < b ? [a, b] : [b, a];
   }
 
-  private assertParticipant(participantOneId: number, participantTwoId: number, userId: number): void {
+  private toConversationId(participantOneId: string, participantTwoId: string): string {
+    const [left, right] = this.normalizeParticipants(participantOneId, participantTwoId);
+    return `${left}__${right}`;
+  }
+
+  private parseConversationId(conversationId: string): [string, string] {
+    const normalized = conversationId?.trim();
+
+    if (!normalized) {
+      throw new BadRequestException('conversationId is required.');
+    }
+
+    const [left, right] = normalized.split('__');
+
+    if (!left || !right || left === right) {
+      throw new BadRequestException('conversationId is invalid.');
+    }
+
+    return this.normalizeParticipants(left, right);
+  }
+
+  private assertParticipant(participantOneId: string, participantTwoId: string, userId: string): void {
     if (participantOneId !== userId && participantTwoId !== userId) {
       throw new ForbiddenException('You are not a participant in this conversation.');
     }
-  }
-
-  private toConversationSummary(
-    conversation: {
-      id: number;
-      participantOneId: number;
-      participantTwoId: number;
-      participantOne: { id: number; displayName: string };
-      participantTwo: { id: number; displayName: string };
-      updatedAt: Date;
-      createdAt: Date;
-      messages: Array<{
-        id: number;
-        text: string;
-        createdAt: Date;
-        senderId: number;
-        sender: { id: number; displayName: string };
-      }>;
-    },
-    currentUserId: number,
-  ) {
-    const otherParticipant =
-      conversation.participantOneId === currentUserId ? conversation.participantTwo : conversation.participantOne;
-
-    const lastMessage = conversation.messages[0]
-      ? {
-          id: conversation.messages[0].id,
-          text: conversation.messages[0].text,
-          createdAt: conversation.messages[0].createdAt.toISOString(),
-          senderId: conversation.messages[0].senderId,
-          senderName: conversation.messages[0].sender.displayName,
-        }
-      : null;
-
-    return {
-      id: conversation.id,
-      otherParticipant,
-      updatedAt: conversation.updatedAt.toISOString(),
-      createdAt: conversation.createdAt.toISOString(),
-      lastMessage,
-    };
   }
 }

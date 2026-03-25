@@ -1,7 +1,7 @@
-import { Resolver, Query, Args, Int } from '@nestjs/graphql';
+import { Resolver, Query, Args } from '@nestjs/graphql';
 import { AnnonceService } from './annonce.service';
 import { Annonce } from './annonce.entity';
-import { AnnonceStatus } from '@prisma/client';
+import { ItemStatus } from '@prisma/client';
 
 @Resolver(() => Annonce)
 export class AnnonceResolver {
@@ -13,7 +13,7 @@ export class AnnonceResolver {
   }
 
   @Query(() => Annonce, { nullable: true, name: 'annonce' })
-  async getAnnonce(@Args('id', { type: () => Int }) id: number) {
+  async getAnnonce(@Args('id') id: string) {
     return this.annonceService.findOne(id);
   }
 
@@ -23,12 +23,12 @@ export class AnnonceResolver {
   }
 
   @Query(() => [Annonce], { name: 'annoncesByStatus' })
-  async getAnnoncesByStatus(@Args('status') status: AnnonceStatus) {
+  async getAnnoncesByStatus(@Args('status') status: ItemStatus) {
     return this.annonceService.findByStatus(status);
   }
 
   @Query(() => [Annonce], { name: 'annoncesByOwnerId' })
-  async getAnnoncesByOwnerId(@Args('ownerId', { type: () => Int }) ownerId: number) {
+  async getAnnoncesByOwnerId(@Args('ownerId') ownerId: string) {
     return this.annonceService.findByOwnerId(ownerId);
   }
 }

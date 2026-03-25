@@ -9,39 +9,20 @@ type Location {
 }
 
 type Owner {
-  id: Int!
+  id: String!
   displayName: String!
   email: String
   points: Int
   badges: [String!]
-  stars: Float
-  starsCount: Int
-  sellerComments: [String!]
-}
-
-type Annonce {
-  id: Int!
-  ownerId: Int!
-  title: String!
-  description: String
-  category: String
-  photos: [String!]!
-  location: Location
-  status: AnnonceStatus!
-  suggestedCategory: [String!]
   fraudScore: Float
-  createdAt: DateTime!
-  expiresAt: DateTime
-  quantity: Int
-  priceType: PriceType!
-  priceAmount: Float
-  owner: Owner
 }
 
-enum AnnonceStatus {
-  expired
-  pending
-  unavailable
+type OwnerReview {
+  id: String!
+  rating: Int!
+  comment: String
+  createdAt: DateTime!
+  reviewerName: String!
 }
 
 """
@@ -49,16 +30,42 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+type Annonce {
+  id: String!
+  ownerId: String!
+  title: String!
+  description: String!
+  category: String!
+  photos: [String!]!
+  location: Location
+  status: ItemStatus!
+  fraudScore: Float
+  createdAt: DateTime!
+  expiresAt: DateTime
+  quantity: Int!
+  priceType: PriceType!
+  priceValue: Float!
+  owner: Owner
+  ownerReviews: [OwnerReview!]
+}
+
+enum ItemStatus {
+  EXPIRED
+  ACTIVE
+  UNAVAILABLE
+  HIDDEN
+}
+
 enum PriceType {
-  free
-  unit
-  bulk
+  FREE
+  UNIT
+  BULK
 }
 
 type Query {
   annonces: [Annonce!]!
-  annonce(id: Int!): Annonce
+  annonce(id: String!): Annonce
   annoncesByCategory(category: String!): [Annonce!]!
   annoncesByStatus(status: String!): [Annonce!]!
-  annoncesByOwnerId(ownerId: Int!): [Annonce!]!
+  annoncesByOwnerId(ownerId: String!): [Annonce!]!
 }

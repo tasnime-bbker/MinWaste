@@ -9,107 +9,131 @@ datasource db {
   provider = "postgresql"
 }
 
-model Annonce {
-  id                Int       @id @default(autoincrement())
-  ownerId           Int       @map("owner_id")
-  owner             User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  
-  title             String    @db.VarChar(255)
-  description       String?   @db.Text
-  category          String?   @db.VarChar(100)
-  photos            String[]  @db.Text
-  location          Json?     @db.JsonB
-  
-  status            AnnonceStatus @default(pending)
-  suggestedCategory String[]      @map("suggested_category")
-  fraudScore        Decimal        @default(0) @db.Decimal(5, 2) @map("fraud_score")
-  
-  createdAt         DateTime  @default(now()) @map("created_at")
-  expiresAt         DateTime? @map("expires_at")
-  
-  quantity          Int?      @default(1)
-  priceType         PriceType @map("price_type")
-  priceAmount       Decimal?  @db.Decimal(10, 2) @map("price_amount")
-
-  @@map("annonce")
-}
-
 model User {
-  id                Int       @id @default(autoincrement())
-  email             String    @unique @db.VarChar(255)
-  displayName       String    @map("display_name") @db.VarChar(150)
-  phone             String?   @db.VarChar(30)
-  stars             Float     @default(0)
-  starsCount        Int       @default(0) @map("stars_count")
-  sellerComments    String[]  @default([]) @map("seller_comments") @db.Text
-  
-  role              UserRole  @default(user)
-  points            Int?      @default(0)
-  badges            String[]  @db.Text
-  fraudScore        Decimal   @default(0) @db.Decimal(5, 2) @map("fraud_score")
-  
-  createdAt         DateTime  @default(now()) @map("created_at")
-  
-  annonces          Annonce[]
-  conversationsOne  Conversation[] @relation("ConversationParticipantOne")
-  conversationsTwo  Conversation[] @relation("ConversationParticipantTwo")
-  sentMessages      PrivateMessage[] @relation("PrivateMessageSender")
-
-  @@map("users")
+  id               String         @id @default(uuid())
+  firebaseUid      String         @unique
+  email            String         @unique
+  displayName      String?
+  phone            String?
+  role             Role           @default(USER)
+  points           Int            @default(0)
+  badges           Json           @default("[]")
+  fraudScore       Float          @default(0)
+  createdAt        DateTime       @default(now())
+  deletedAt        DateTime?
+  status           UserStatus     @default(ACTIVE)
+  items            Item[]         @relation("OwnerItems")
+  receivedMessages Message[]      @relation("ReceiverMessages")
+  sentMessages     Message[]      @relation("SenderMessages")
+  notifications    Notification[]
+  reviewsReceived  Review[]       @relation("Reviewed")
+  reviewsGiven     Review[]       @relation("Reviewer")
+  receivedTx       Transaction[]  @relation("ReceiverTx")
 }
 
-model Conversation {
-  id               Int      @id @default(autoincrement())
-  participantOneId Int      @map("participant_one_id")
-  participantTwoId Int      @map("participant_two_id")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
-
-  participantOne   User     @relation("ConversationParticipantOne", fields: [participantOneId], references: [id], onDelete: Cascade)
-  participantTwo   User     @relation("ConversationParticipantTwo", fields: [participantTwoId], references: [id], onDelete: Cascade)
-  messages         PrivateMessage[]
-
-  @@unique([participantOneId, participantTwoId])
-  @@index([participantOneId, participantTwoId])
-  @@map("conversations")
+model Item {
+  id           String        @id @default(uuid())
+  ownerId      String
+  title        String
+  description  String
+  category     String
+  photos       Json?         @default("[]")
+  locationLat  Float
+  locationLng  Float
+  locationAddr String
+  status       ItemStatus    @default(ACTIVE)
+  fraudScore   Float         @default(0)
+  createdAt    DateTime      @default(now())
+  expiresAt    DateTime?
+  quantity     Int           @default(1)
+  priceType    PriceType     @default(FREE)
+  priceValue   Decimal       @db.Decimal(9, 3)
+  owner        User          @relation("OwnerItems", fields: [ownerId], references: [id])
+  transactions Transaction[]
 }
 
-model PrivateMessage {
-  id             Int          @id @default(autoincrement())
-  conversationId Int          @map("conversation_id")
-  senderId       Int          @map("sender_id")
-  text           String       @db.Text
-  createdAt      DateTime     @default(now()) @map("created_at")
-
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender         User         @relation("PrivateMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
-
-  @@index([conversationId, createdAt])
-  @@index([senderId])
-  @@map("private_messages")
+model Transaction {
+  id         String    @id @default(uuid())
+  itemId     String
+  receiverId String
+  quantity   Int       @default(1)
+  status     TxStatus  @default(PENDING)
+  createdAt  DateTime  @default(now())
+  canceledAt DateTime?
+  review     Review?
+  item       Item      @relation(fields: [itemId], references: [id])
+  receiver   User      @relation("ReceiverTx", fields: [receiverId], references: [id])
 }
 
-enum AnnonceStatus {
-  expired
-  pending
-  unavailable
+model Badge {
+  id             String   @id @default(uuid())
+  name           String   @unique
+  description    String
+  icon           String
+  pointsRequired Int
+  usersEarned    Int      @default(0)
+  createdAt      DateTime @default(now())
+}
 
-  @@map("annonce_status")
+model Review {
+  id            String      @id @default(uuid())
+  reviewedId    String
+  reviewerId    String
+  rating        Int
+  comment       String?
+  createdAt     DateTime    @default(now())
+  transactionId String      @unique
+  reviewed      User        @relation("Reviewed", fields: [reviewedId], references: [id])
+  reviewer      User        @relation("Reviewer", fields: [reviewerId], references: [id])
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  senderId   String
+  receiverId String
+  content    String
+  createdAt  DateTime @default(now())
+  receiver   User     @relation("ReceiverMessages", fields: [receiverId], references: [id])
+  sender     User     @relation("SenderMessages", fields: [senderId], references: [id])
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  receiverId String
+  content    String
+  meta       Json     @default("{}")
+  createdAt  DateTime @default(now())
+  receiver   User     @relation(fields: [receiverId], references: [id])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ItemStatus {
+  EXPIRED
+  ACTIVE
+  UNAVAILABLE
+  HIDDEN
 }
 
 enum PriceType {
-  free
-  unit
-  bulk
-
-  @@map("price_type")
+  FREE
+  UNIT
+  BULK
 }
 
-enum UserRole {
-  user
-  admin
-  moderator
-
-  @@map("user_role")
+enum TxStatus {
+  CANCELED
+  PENDING
+  CONFIRMED_SENDER
+  CONFIRMED
 }
 

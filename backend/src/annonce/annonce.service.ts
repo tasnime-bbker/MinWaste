@@ -1,51 +1,55 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AnnonceStatus } from '@prisma/client';
+import { ItemStatus } from '@prisma/client';
 
 @Injectable()
 export class AnnonceService {
-  private ensureOwnerReputationSchemaPromise: Promise<void> | null = null;
-
   constructor(private prisma: PrismaService) {}
 
-  private async ensureOwnerReputationSchemaReady(): Promise<void> {
-    if (this.ensureOwnerReputationSchemaPromise) {
-      return this.ensureOwnerReputationSchemaPromise;
+  private normalizePhotos(photos: unknown): string[] {
+    if (Array.isArray(photos)) {
+      return photos.map((value) => String(value));
     }
 
-    this.ensureOwnerReputationSchemaPromise = (async () => {
-      await this.prisma.$executeRawUnsafe(`
-        ALTER TABLE users
-        ADD COLUMN IF NOT EXISTS stars DOUBLE PRECISION NOT NULL DEFAULT 0;
-      `);
-
-      await this.prisma.$executeRawUnsafe(`
-        ALTER TABLE users
-        ADD COLUMN IF NOT EXISTS stars_count INTEGER NOT NULL DEFAULT 0;
-      `);
-
-      await this.prisma.$executeRawUnsafe(`
-        ALTER TABLE users
-        ADD COLUMN IF NOT EXISTS seller_comments TEXT[] NOT NULL DEFAULT '{}';
-      `);
-    })();
-
-    return this.ensureOwnerReputationSchemaPromise;
+    return [];
   }
 
   private transformAnnonce(annonce: any) {
-    if (!annonce) return null;
+    if (!annonce) {
+      return null;
+    }
+
     return {
       ...annonce,
-      fraudScore: annonce.fraudScore ? parseFloat(annonce.fraudScore.toString()) : null,
-      priceAmount: annonce.priceAmount ? parseFloat(annonce.priceAmount.toString()) : null,
+      photos: this.normalizePhotos(annonce.photos),
+      location: {
+        lat: annonce.locationLat,
+        lng: annonce.locationLng,
+        addr: annonce.locationAddr,
+      },
+      fraudScore: annonce.fraudScore ? parseFloat(annonce.fraudScore.toString()) : 0,
+      priceValue: annonce.priceValue ? parseFloat(annonce.priceValue.toString()) : 0,
+      owner: annonce.owner
+        ? {
+            ...annonce.owner,
+            fraudScore: annonce.owner.fraudScore ? parseFloat(annonce.owner.fraudScore.toString()) : 0,
+            badges: Array.isArray(annonce.owner.badges) ? annonce.owner.badges : [],
+          }
+        : null,
+      ownerReviews: Array.isArray(annonce.owner?.reviewsReceived)
+        ? annonce.owner.reviewsReceived.map((review: any) => ({
+            id: review.id,
+            rating: review.rating,
+            comment: review.comment,
+            createdAt: review.createdAt,
+            reviewerName: review.reviewer?.displayName ?? `User ${review.reviewerId}`,
+          }))
+        : [],
     };
   }
 
   async findAll() {
-    await this.ensureOwnerReputationSchemaReady();
-
-    const annonces = await this.prisma.annonce.findMany({
+    const annonces = await this.prisma.item.findMany({
       include: {
         owner: {
           select: {
@@ -54,9 +58,19 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
-            stars: true,
-            starsCount: true,
-            sellerComments: true,
+            fraudScore: true,
+            reviewsReceived: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                reviewer: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -67,10 +81,8 @@ export class AnnonceService {
     return annonces.map(a => this.transformAnnonce(a));
   }
 
-  async findOne(id: number) {
-    await this.ensureOwnerReputationSchemaReady();
-
-    const annonce = await this.prisma.annonce.findUnique({
+  async findOne(id: string) {
+    const annonce = await this.prisma.item.findUnique({
       where: { id },
       include: {
         owner: {
@@ -80,9 +92,19 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
-            stars: true,
-            starsCount: true,
-            sellerComments: true,
+            fraudScore: true,
+            reviewsReceived: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                reviewer: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -91,9 +113,7 @@ export class AnnonceService {
   }
 
   async findByCategory(category: string) {
-    await this.ensureOwnerReputationSchemaReady();
-
-    const annonces = await this.prisma.annonce.findMany({
+    const annonces = await this.prisma.item.findMany({
       where: { category },
       include: {
         owner: {
@@ -103,9 +123,19 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
-            stars: true,
-            starsCount: true,
-            sellerComments: true,
+            fraudScore: true,
+            reviewsReceived: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                reviewer: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -116,10 +146,8 @@ export class AnnonceService {
     return annonces.map(a => this.transformAnnonce(a));
   }
 
-  async findByStatus(status: AnnonceStatus) {
-    await this.ensureOwnerReputationSchemaReady();
-
-    const annonces = await this.prisma.annonce.findMany({
+  async findByStatus(status: ItemStatus) {
+    const annonces = await this.prisma.item.findMany({
       where: { status },
       include: {
         owner: {
@@ -129,9 +157,19 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
-            stars: true,
-            starsCount: true,
-            sellerComments: true,
+            fraudScore: true,
+            reviewsReceived: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                reviewer: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -142,10 +180,8 @@ export class AnnonceService {
     return annonces.map(a => this.transformAnnonce(a));
   }
 
-  async findByOwnerId(ownerId: number) {
-    await this.ensureOwnerReputationSchemaReady();
-
-    const annonces = await this.prisma.annonce.findMany({
+  async findByOwnerId(ownerId: string) {
+    const annonces = await this.prisma.item.findMany({
       where: { ownerId },
       include: {
         owner: {
@@ -155,9 +191,19 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
-            stars: true,
-            starsCount: true,
-            sellerComments: true,
+            fraudScore: true,
+            reviewsReceived: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                reviewer: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
           },
         },
       },

@@ -1,9 +1,9 @@
 import { ObjectType, Field, Float, Int, registerEnumType } from '@nestjs/graphql';
-import { AnnonceStatus, PriceType } from '@prisma/client';
+import { ItemStatus, PriceType } from '@prisma/client';
 
 // Register Prisma enums for GraphQL
-registerEnumType(AnnonceStatus, {
-  name: 'AnnonceStatus',
+registerEnumType(ItemStatus, {
+  name: 'ItemStatus',
 });
 
 registerEnumType(PriceType, {
@@ -24,8 +24,8 @@ export class Location {
 
 @ObjectType()
 export class Owner {
-  @Field(() => Int)
-  id: number;
+  @Field()
+  id: string;
 
   @Field()
   displayName: string;
@@ -40,31 +40,43 @@ export class Owner {
   badges?: string[];
 
   @Field(() => Float, { nullable: true })
-  stars?: number;
+  fraudScore?: number;
+}
 
-  @Field(() => Int, { nullable: true })
-  starsCount?: number;
+@ObjectType()
+export class OwnerReview {
+  @Field()
+  id: string;
 
-  @Field(() => [String], { nullable: true })
-  sellerComments?: string[];
+  @Field(() => Int)
+  rating: number;
+
+  @Field({ nullable: true })
+  comment?: string;
+
+  @Field()
+  createdAt: Date;
+
+  @Field()
+  reviewerName: string;
 }
 
 @ObjectType()
 export class Annonce {
-  @Field(() => Int)
-  id: number;
+  @Field()
+  id: string;
 
-  @Field(() => Int)
-  ownerId: number;
+  @Field()
+  ownerId: string;
 
   @Field()
   title: string;
 
-  @Field({ nullable: true })
-  description?: string;
+  @Field()
+  description: string;
 
-  @Field({ nullable: true })
-  category?: string;
+  @Field()
+  category: string;
 
   @Field(() => [String])
   photos: string[];
@@ -72,11 +84,8 @@ export class Annonce {
   @Field(() => Location, { nullable: true })
   location?: Location;
 
-  @Field(() => AnnonceStatus)
-  status: AnnonceStatus;
-
-  @Field(() => [String], { nullable: true })
-  suggestedCategory?: string[];
+  @Field(() => ItemStatus)
+  status: ItemStatus;
 
   @Field(() => Float, { nullable: true })
   fraudScore?: number;
@@ -87,15 +96,18 @@ export class Annonce {
   @Field({ nullable: true })
   expiresAt?: Date;
 
-  @Field(() => Int, { nullable: true })
-  quantity?: number;
+  @Field(() => Int)
+  quantity: number;
 
   @Field(() => PriceType)
   priceType: PriceType;
 
-  @Field(() => Float, { nullable: true })
-  priceAmount?: number;
+  @Field(() => Float)
+  priceValue: number;
 
   @Field(() => Owner, { nullable: true })
   owner?: Owner;
+
+  @Field(() => [OwnerReview], { nullable: true })
+  ownerReviews?: OwnerReview[];
 }

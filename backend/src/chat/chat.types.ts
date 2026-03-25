@@ -1,19 +1,19 @@
 export interface ChatMessage {
-  id: number;
-  conversationId: number;
-  senderId: number;
-  recipientId: number;
+  id: string;
+  conversationId: string;
+  senderId: string;
+  recipientId: string;
   text: string;
   createdAt: string;
 }
 
 export interface SendChatMessagePayload {
-  conversationId: number;
-  senderId: number;
+  conversationId: string;
+  senderId: string;
   text: string;
 }
 
 export interface OpenConversationPayload {
-  currentUserId: number;
-  otherUserId: number;
+  currentUserId: string;
+  otherUserId: string;
 }

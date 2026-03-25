@@ -28,19 +28,19 @@ export class ChatGateway {
 
   handleConnection(client: Socket): void {
     const rawUserId = client.handshake.auth?.['userId'] ?? client.handshake.query?.['userId'];
-    const userId = Number(rawUserId);
+    const userId = typeof rawUserId === 'string' ? rawUserId : Array.isArray(rawUserId) ? rawUserId[0] : undefined;
 
-    if (Number.isInteger(userId) && userId > 0) {
+    if (userId) {
       client.join(this.getUserRoom(userId));
       this.logger.debug(`Socket ${client.id} joined user:${userId}`);
     }
   }
 
   @SubscribeMessage('chat.join')
-  handleJoin(@ConnectedSocket() client: Socket, @MessageBody() payload: { userId?: number }): void {
-    const userId = Number(payload?.userId);
+  handleJoin(@ConnectedSocket() client: Socket, @MessageBody() payload: { userId?: string }): void {
+    const userId = payload?.userId?.trim();
 
-    if (!Number.isInteger(userId) || userId <= 0) {
+    if (!userId) {
       return;
     }
 
@@ -63,7 +63,7 @@ export class ChatGateway {
     this.server.to(this.getUserRoom(message.recipientId)).emit('chat.message', message);
   }
 
-  private getUserRoom(userId: number): string {
+  private getUserRoom(userId: string): string {
     return `user:${userId}`;
   }
 }
