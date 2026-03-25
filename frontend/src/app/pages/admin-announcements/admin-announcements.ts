@@ -2,6 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminAnnouncementsService, Announcement } from '../../services/admin-announcements.service';
+import { LoggerService } from '../../services/logger.service';
 
 @Component({
   selector: 'app-admin-announcements',
@@ -16,7 +17,10 @@ export class AdminAnnouncements implements OnInit {
   searchQuery = signal('');
   filterStatus = signal<'all' | 'ACTIVE' | 'HIDDEN' | 'UNAVAILABLE' | 'EXPIRED'>('all');
 
-  constructor(private announcementsService: AdminAnnouncementsService) {}
+  constructor(
+    private announcementsService: AdminAnnouncementsService,
+    private logger: LoggerService
+  ) {}
 
   ngOnInit(): void {
     this.loadAnnouncements();
@@ -38,7 +42,7 @@ export class AdminAnnouncements implements OnInit {
         this.isLoading.set(false);
       },
       error: (err: any) => {
-        console.error('Error loading announcements:', err);
+        this.logger.logApiError('Error loading announcements', err);
         this.isLoading.set(false);
       }
     });
@@ -67,7 +71,7 @@ export class AdminAnnouncements implements OnInit {
     this.announcementsService.updateAnnouncementStatus(id, 'HIDDEN').subscribe({
       next: () => this.loadAnnouncements(),
       error: (err: any) => {
-        console.error('Error hiding announcement:', err);
+        this.logger.error('Error hiding announcement', err);
         alert('Error hiding announcement');
       }
     });
@@ -77,7 +81,7 @@ export class AdminAnnouncements implements OnInit {
     this.announcementsService.updateAnnouncementStatus(id, 'ACTIVE').subscribe({
       next: () => this.loadAnnouncements(),
       error: (err: any) => {
-        console.error('Error showing announcement:', err);
+        this.logger.error('Error showing announcement', err);
         alert('Error showing announcement');
       }
     });
@@ -87,7 +91,7 @@ export class AdminAnnouncements implements OnInit {
     this.announcementsService.deleteAnnouncement(id).subscribe({
       next: () => this.loadAnnouncements(),
       error: (err: any) => {
-        console.error('Error deleting announcement:', err);
+        this.logger.error('Error deleting announcement', err);
         alert('Error deleting announcement');
       }
     });

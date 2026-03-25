@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { LoggerService } from './logger.service';
 import {
   GET_ANNONCES,
   GET_ANNONCE_BY_ID,
@@ -54,7 +55,10 @@ export interface AnnonceData {
 
 @Injectable({ providedIn: 'root' })
 export class AnnonceDataService {
-  constructor(private apollo: Apollo) {}
+  constructor(
+    private apollo: Apollo,
+    private logger: LoggerService
+  ) {}
 
   getAnnonces(): Observable<AnnonceData[]> {
     return this.apollo
@@ -63,7 +67,7 @@ export class AnnonceDataService {
       })
       .valueChanges.pipe(
         map((result: any) => {
-          console.log('GraphQL Response:', result);
+          this.logger.logApiResponse('GraphQL Response', result);
           // Filter out HIDDEN announcements from public view
           return (result.data?.annonces || []).filter(
             (annonce: AnnonceData) => annonce.status?.toUpperCase() !== 'HIDDEN'

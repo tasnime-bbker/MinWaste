@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ItemResponse, ItemService } from '../../services/item.service';
 import { LocationPickerComponent } from '../location-picker/location-picker';
+import { LoggerService } from '../../services/logger.service';
 
 @Component({
   selector: 'app-announce-list',
@@ -35,7 +36,10 @@ export class AnnounceListComponent implements OnInit {
     'Other',
   ];
 
-  constructor(private itemService: ItemService) {}
+  constructor(
+    private itemService: ItemService,
+    private logger: LoggerService
+  ) {}
 
   ngOnInit(): void {}
 
@@ -109,7 +113,7 @@ export class AnnounceListComponent implements OnInit {
       },
       error: (error) => {
         this.isSubmitting = false;
-        console.error('Error updating announcement:', error);
+        this.logger.error('Error updating announcement', error);
         this.errorMessage = error.error?.message || 'Failed to update announcement';
       },
     });
@@ -134,7 +138,7 @@ export class AnnounceListComponent implements OnInit {
       },
       error: (error) => {
         this.isSubmitting = false;
-        console.error('Error deleting announcement:', error);
+        this.logger.error('Error deleting announcement', error);
         this.errorMessage = error.error?.message || 'Failed to delete announcement';
       },
     });

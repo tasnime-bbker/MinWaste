@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AdminUserService } from '../../services/admin-user.service';
+import { LoggerService } from '../../services/logger.service';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -18,7 +19,10 @@ export class AdminDashboard implements OnInit {
   recentActivity: any[] = [];
   isLoading = true;
 
-  constructor(private adminUserService: AdminUserService) {}
+  constructor(
+    private adminUserService: AdminUserService,
+    private logger: LoggerService
+  ) {}
 
   ngOnInit(): void {
     this.loadDashboardData();
@@ -34,7 +38,7 @@ export class AdminDashboard implements OnInit {
         this.isLoading = false;
       },
       error: (err: any) => {
-        console.error('Error loading dashboard data:', err);
+        this.logger.logApiError('Error loading dashboard data', err);
         this.isLoading = false;
       }
     });

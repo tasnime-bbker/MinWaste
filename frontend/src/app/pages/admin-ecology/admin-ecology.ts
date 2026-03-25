@@ -2,6 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminEcologyService, EcologyMetric, IntervalData, EcologyReport } from '../../services/admin-ecology.service';
+import { LoggerService } from '../../services/logger.service';
 
 @Component({
   selector: 'app-admin-ecology',
@@ -31,7 +32,10 @@ export class AdminEcology implements OnInit {
 
   selectedMetricForDetails = signal<EcologyMetric | null>(null);
 
-  constructor(private ecologyService: AdminEcologyService) {}
+  constructor(
+    private ecologyService: AdminEcologyService,
+    private logger: LoggerService
+  ) {}
 
   ngOnInit(): void {
     this.loadEcologyData();
@@ -45,7 +49,7 @@ export class AdminEcology implements OnInit {
         this.metrics.set(data);
       },
       error: (err: any) => {
-        console.error('Error loading metrics:', err);
+        this.logger.logApiError('Error loading metrics', err);
         this.isLoading.set(false);
       }
     });
@@ -55,7 +59,7 @@ export class AdminEcology implements OnInit {
         this.monthlyData.set(data);
       },
       error: (err: any) => {
-        console.error('Error loading monthly data:', err);
+        this.logger.logApiError('Error loading monthly data', err);
       }
     });
 
@@ -72,7 +76,7 @@ export class AdminEcology implements OnInit {
         this.isLoading.set(false);
       },
       error: (err: any) => {
-        console.error('Error loading stats:', err);
+        this.logger.logApiError('Error loading stats', err);
         this.isLoading.set(false);
       }
     });

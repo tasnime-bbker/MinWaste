@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { LoggerService } from './logger.service';
 import { HttpClient } from '@angular/common/http';
 import { signal, computed } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -138,13 +139,16 @@ export class AdminUserService {
   users$ = computed(() => this.users());
   private API_URL = 'http://localhost:3000/api';
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private logger: LoggerService
+  ) {}
 
   // Load all users
   loadUsers(): void {
     this.getAllUsers().subscribe({
       next: (data) => this.users.set(data),
-      error: (err) => console.error('Error loading users:', err)
+      error: (err) => this.logger.logApiError('Error loading users', err)
     });
   }
 

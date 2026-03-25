@@ -5,6 +5,7 @@ import { HttpClientModule } from '@angular/common/http';
 import { AnnounceFormData } from '../../models/models';
 import { LocationPickerComponent } from '../location-picker/location-picker';
 import { AiService } from '../../services/ai.service';
+import { LoggerService } from '../../services/logger.service';
 
 @Component({
   selector: 'app-announce-form',
@@ -37,7 +38,11 @@ export class AnnounceFormComponent implements OnInit {
     'Other',
   ];
 
-  constructor(private fb: FormBuilder, private aiService: AiService) {}
+  constructor(
+    private fb: FormBuilder,
+    private aiService: AiService,
+    private logger: LoggerService
+  ) {}
 
   ngOnInit(): void {
     this.initializeForm();
@@ -214,7 +219,7 @@ export class AnnounceFormComponent implements OnInit {
       error: (error: any) => {
         this.descriptionCorrectionError = error.message || 'Failed to correct description';
         this.isCorrectingDescription = false;
-        console.error('Description correction error:', error);
+        this.logger.error('Description correction error', error);
       }
     });
   }

@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ItemService, ItemResponse } from '../../services/item.service';
 import { AnnounceListComponent } from '../../components/announce-list/announce-list';
+import { LoggerService } from '../../services/logger.service';
 
 @Component({
   selector: 'app-announce-history',
@@ -25,7 +26,10 @@ export class AnnounceHistoryPage implements OnInit {
   categories: string[] = [];
   statuses: string[] = ['active', 'expired', 'Unavailable'];
 
-  constructor(private itemService: ItemService) {}
+  constructor(
+    private itemService: ItemService,
+    private logger: LoggerService
+  ) {}
 
   ngOnInit(): void {
     this.loadUserAnnounces();
@@ -37,12 +41,12 @@ export class AnnounceHistoryPage implements OnInit {
     this.emptyMessage = null;
 
     const userId = localStorage.getItem('userId');
-    console.log('📋 Announce History - userId from localStorage:', userId);
+    this.logger.debug('Loading announce history for user');
 
     this.itemService.getUserAnnounces().subscribe({
       next: (data) => {
         this.isLoading = false;
-        console.log('📋 Announce History - Fetched announcements:', data);
+        this.logger.logApiResponse('Announcements fetched', data);
         if (data.length === 0) {
           this.emptyMessage = 'You have no announcements yet. Create one now!';
         } else {
@@ -54,7 +58,7 @@ export class AnnounceHistoryPage implements OnInit {
       },
       error: (error) => {
         this.isLoading = false;
-        console.error('❌ Error loading announcements:', error);
+        this.logger.logApiError('Error loading announcements', error);
         this.errorMessage = 'Failed to load your announcements. Please try again.';
       },
     });

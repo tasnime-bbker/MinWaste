@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { LoggerService } from './logger.service';
 import { AnnounceFormData } from '../models/models';
 import { ApiService } from './api.service';
 
@@ -45,7 +46,8 @@ export interface CreateItemDto {
 export class ItemService {
   constructor(
     private http: HttpClient,
-    private apiService: ApiService
+    private apiService: ApiService,
+    private logger: LoggerService
   ) {}
 
  
@@ -88,8 +90,8 @@ export class ItemService {
     }
 
     const endpoint = this.apiService.getItemsEndpoint();
-    console.log('Sending POST request to:', endpoint);
-    console.log('FormData ready with photo file');
+    this.logger.debug('Sending POST request to: ' + endpoint);
+    this.logger.debug('FormData ready with photo file');
 
     return this.http.post<ItemResponse>(
       endpoint,
@@ -110,7 +112,7 @@ export class ItemService {
   getUserAnnounces(): Observable<ItemResponse[]> {
     const ownerId = localStorage.getItem('userId') || 'user-1';
     const endpoint = `${this.apiService.getItemsEndpoint()}/owner/${ownerId}`;
-    console.log('📋 Fetching user announces from:', endpoint);
+    this.logger.debug('Fetching user announces from: ' + endpoint);
     return this.http.get<ItemResponse[]>(endpoint);
   }
 

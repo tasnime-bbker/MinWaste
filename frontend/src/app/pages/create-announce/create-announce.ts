@@ -1,10 +1,12 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import {
   AnnounceFormComponent
 } from '../../components/announce-form/announce-form';
 import { AnnounceFormData } from '../../models/models';
 import { ItemService } from '../../services/item.service';
+import { LoggerService } from '../../services/logger.service';
 
 @Component({
   selector: 'app-create-announce',
@@ -18,10 +20,14 @@ export class CreateAnnouncePage {
   errorMessage: string | null = null;
   isLoading = false;
 
-  constructor(private itemService: ItemService) {}
+  constructor(
+    private itemService: ItemService,
+    private router: Router,
+    private logger: LoggerService
+  ) {}
 
   onFormSubmit(formData: AnnounceFormData): void {
-    console.log('Announce Form Data:', formData);
+    this.logger.debug('Creating announcement from form data');
     this.isLoading = true;
     this.successMessage = null;
     this.errorMessage = null;
@@ -37,11 +43,11 @@ export class CreateAnnouncePage {
           this.successMessage = null;
         }, 5000);
 
-        console.log('Item created:', response);
+        this.logger.info('Item created successfully');
       },
       error: (error) => {
         this.isLoading = false;
-        console.error('Error creating item:', error);
+        this.logger.error('Error creating item', error);
 
         // Extract error message from backend response if available
         if (error.error && error.error.message) {

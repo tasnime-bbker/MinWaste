@@ -6,6 +6,7 @@ import { EditBadgeFormComponent } from '../../components/edit-badge-form/edit-ba
 import { DeleteConfirmationDialogComponent } from '../../components/delete-confirmation-dialog/delete-confirmation-dialog';
 import { BadgeAdminService, Badge } from '../../services/badge-admin.service';
 import { LeaderboardService, LeaderboardEntry } from '../../services/leaderboard.service';
+import { LoggerService } from '../../services/logger.service';
 
 // Use LeaderboardEntry from service instead of local interface
 type Leaderboard = LeaderboardEntry;
@@ -34,7 +35,8 @@ export class AdminGamification implements OnInit {
 
   constructor(
     private badgeService: BadgeAdminService,
-    private leaderboardService: LeaderboardService
+    private leaderboardService: LeaderboardService,
+    private logger: LoggerService
   ) {}
 
   ngOnInit(): void {
@@ -51,7 +53,7 @@ export class AdminGamification implements OnInit {
         this.loadLeaderboardData();
       },
       error: (error) => {
-        console.error('Failed to load badges:', error);
+        this.logger.logApiError('Failed to load badges', error);
         // No fallback - show empty state if backend fails
         this.badges.set([]);
         this.isLoading.set(false);
@@ -63,13 +65,13 @@ export class AdminGamification implements OnInit {
     // Fetch leaderboard from backend
     this.leaderboardService.getLeaderboard().subscribe({
       next: (response: any) => {
-        console.log('Leaderboard API Response:', response);
+        this.logger.logApiResponse('Leaderboard API Response', response);
         
         // Handle both response formats: array directly or { data: [...], total: ... }
         const leaderboardData = Array.isArray(response) ? response : response?.data || [];
         
         if (!leaderboardData || leaderboardData.length === 0) {
-          console.warn('⚠️ Leaderboard is empty. Response was:', response);
+          this.logger.warn('Leaderboard is empty');
         }
         
         this.leaderboard.set(leaderboardData);
@@ -83,13 +85,7 @@ export class AdminGamification implements OnInit {
         this.isLoading.set(false);
       },
       error: (error) => {
-        console.error('❌ Failed to load leaderboard:', error);
-        console.error('Error details:', {
-          status: error.status,
-          statusText: error.statusText,
-          url: error.url,
-          message: error.message
-        });
+        this.logger.logApiError('Failed to load leaderboard', error);
         // No fallback - show empty state if backend fails
         this.leaderboard.set([]);
         this.totalPoints.set(0);
@@ -121,7 +117,7 @@ export class AdminGamification implements OnInit {
           this.badgeToDelete.set(null);
         },
         error: (error) => {
-          console.error('Failed to delete badge:', error);
+          this.logger.error('Failed to delete badge', error);
           alert('Failed to delete badge');
           this.showDeleteConfirmation.set(false);
           this.badgeToDelete.set(null);

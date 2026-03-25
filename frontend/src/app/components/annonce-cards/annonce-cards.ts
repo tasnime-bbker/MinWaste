@@ -5,6 +5,7 @@ import { ItemService, ItemResponse } from '../../services/item.service';
 import { API_CONFIG } from '../../services/api.config';
 import { AnnounceNavigationService } from '../../services/announce-navigation.service';
 import { SlugService } from '../../services/slug.service';
+import { LoggerService } from '../../services/logger.service';
 
 interface AnnonceData {
   id: string | number;
@@ -41,7 +42,8 @@ export class AnnonceCards implements OnInit {
     private itemService: ItemService,
     private router: Router,
     private announceNavigationService: AnnounceNavigationService,
-    private slugService: SlugService
+    private slugService: SlugService,
+    private logger: LoggerService
   ) {}
 
   ngOnInit() {
@@ -52,19 +54,19 @@ export class AnnonceCards implements OnInit {
     this.isLoading.set(true);
     this.error.set(null);
 
-    console.log('📡 Fetching items from REST API...');
+    this.logger.debug('Fetching items from REST API...');
 
     this.itemService.getAllItems().subscribe({
       next: (data: ItemResponse[]) => {
-        console.log('✅ Items loaded from backend:', data);
+        this.logger.logApiResponse('Items loaded from backend', data);
         const mappedData: AnnonceData[] = data
           .filter(item => item.status?.toUpperCase() !== 'HIDDEN')
           .map(item => {
             const photoUrl = item.photos && item.photos.length > 0 
               ? `${API_CONFIG.BASE_URL}/storage/photos/${item.photos[0]}` 
               : 'assets/placeholder.jpg';
-            console.log(`📸 Photo for "${item.title}":`, photoUrl);
-            console.log(`👤 Owner name for "${item.title}":`, item.ownerName); // Debug logging
+            this.logger.debug(`Photo for "${item.title}":`, photoUrl);
+            this.logger.debug(`Owner name for "${item.title}":`, item.ownerName);
             return {
               id: item.id,
               title: item.title,
@@ -86,9 +88,7 @@ export class AnnonceCards implements OnInit {
         this.isLoading.set(false);
       },
       error: (err: any) => {
-        console.error('❌ Error loading items:', err);
-        console.error('Error message:', err.message);
-        console.error('Network error:', err.error);
+        this.logger.logApiError('Error loading items', err);
         
         this.error.set(`Failed to load announcements: ${err.message || 'Unknown error'}`);
         this.isLoading.set(false);

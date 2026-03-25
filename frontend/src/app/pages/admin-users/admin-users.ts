@@ -2,6 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminUserService, User } from '../../services/admin-user.service';
+import { LoggerService } from '../../services/logger.service';
 
 @Component({
   selector: 'app-admin-users',
@@ -19,7 +20,10 @@ export class AdminUsers implements OnInit {
   showConfirmDialog = signal(false);
   confirmAction = signal<'suspend' | 'delete' | null>(null);
 
-  constructor(private adminUserService: AdminUserService) {}
+  constructor(
+    private adminUserService: AdminUserService,
+    private logger: LoggerService
+  ) {}
 
   ngOnInit(): void {
     this.loadUsers();
@@ -41,7 +45,7 @@ export class AdminUsers implements OnInit {
         this.isLoading.set(false);
       },
       error: (err: any) => {
-        console.error('Error loading users:', err);
+        this.logger.logApiError('Error loading users', err);
         this.isLoading.set(false);
       }
     });
@@ -84,7 +88,7 @@ export class AdminUsers implements OnInit {
           this.closeDialog();
         },
         error: (err: any) => {
-          console.error('Error suspending user:', err);
+          this.logger.error('Error suspending user', err);
           alert('Error suspending user');
         }
       });
@@ -95,7 +99,7 @@ export class AdminUsers implements OnInit {
           this.closeDialog();
         },
         error: (err: any) => {
-          console.error('Error deleting user:', err);
+          this.logger.error('Error deleting user', err);
           alert('Error deleting user');
         }
       });
@@ -108,7 +112,7 @@ export class AdminUsers implements OnInit {
         this.loadUsers();
       },
       error: (err: any) => {
-        console.error('Error unsuspending user:', err);
+        this.logger.error('Error unsuspending user', err);
         alert('Error unsuspending user');
       }
     });
