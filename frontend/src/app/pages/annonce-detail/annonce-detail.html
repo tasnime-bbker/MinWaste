@@ -42,29 +42,22 @@
         }
 
         <section class="post-content">
-          <p class="category">{{ annonce.category || 'Annonce' }}</p>
+          <p class="category">{{ annonce.category || 'Item' }}</p>
           <h1>{{ annonce.title }}</h1>
 
-          <p class="description">{{ annonce.description || 'No description provided for this annonce.' }}</p>
+          <p class="description">{{ annonce.description || 'No description provided for this item.' }}</p>
 
           <div class="quick-meta">
             @if (annonce.location?.addr) {
               <span class="meta-chip">📍 {{ annonce.location?.addr }}</span>
             }
-            <span class="meta-chip">📦 Qty: {{ annonce.quantity ?? 1 }}</span>
+            <span class="meta-chip">📦 Qty: {{ annonce.quantity }}</span>
             @if (annonce.expiresAt) {
               <span class="meta-chip">⏳ Expires {{ annonce.expiresAt | date: 'mediumDate' }}</span>
             }
             <span class="meta-chip">🛡️ Risk: {{ getFraudLevel(annonce.fraudScore) }}</span>
           </div>
 
-          @if (annonce.suggestedCategory && annonce.suggestedCategory.length > 0) {
-            <div class="tag-list">
-              @for (tag of annonce.suggestedCategory; track tag) {
-                <span class="tag">{{ tag }}</span>
-              }
-            </div>
-          }
         </section>
       </main>
 
@@ -72,10 +65,10 @@
         <section class="panel">
           <h2>Price & Action</h2>
           <div class="price-block">
-            @if (annonce.priceType === 'free') {
+            @if (annonce.priceType.toLowerCase() === 'free') {
               <p class="value">Free</p>
             } @else {
-              <p class="value">{{ annonce.priceAmount | number: '1.2-2' }} DT</p>
+              <p class="value">{{ annonce.priceValue | number: '1.2-2' }} DT</p>
               <p class="sub">{{ getPriceLabel(annonce.priceType) }}</p>
             }
           </div>
@@ -97,17 +90,17 @@
           <div class="seller-rating-card">
             <div class="seller-rating-head">
               <p class="seller-rating-label">Seller rating</p>
-              <strong>{{ getFormattedStars(annonce.owner?.stars) }}/5</strong>
+              <strong>{{ getFormattedStars(annonce.owner?.fraudScore) }}/5</strong>
             </div>
 
             <div class="seller-stars" aria-label="Seller stars">
-              @for (star of getStarIcons(annonce.owner?.stars); track $index) {
+              @for (star of getStarIcons(annonce.owner?.fraudScore); track $index) {
                 <span [class.filled]="star !== '☆'">{{ star }}</span>
               }
             </div>
 
             <p class="seller-rating-meta">
-              {{ annonce.owner?.starsCount ?? 0 }} people starred this seller
+              Computed from risk profile
             </p>
           </div>
 
@@ -130,17 +123,25 @@
           }
 
           <div class="seller-comments">
-            <p class="seller-comments-title">Seller comments</p>
-            @if (annonce.owner?.sellerComments && annonce.owner?.sellerComments?.length) {
+            <p class="seller-comments-title">Seller reviews</p>
+            @if (annonce.ownerReviews && annonce.ownerReviews.length > 0) {
               <ul class="seller-comments-list">
-                @for (comment of annonce.owner?.sellerComments; track comment) {
-                  <li>{{ comment }}</li>
+                @for (review of annonce.ownerReviews; track review.id) {
+                  <li>
+                    <strong>{{ review.reviewerName }}</strong>
+                    <span>{{ getReviewStars(review.rating) }}</span>
+                    @if (review.comment) {
+                      <p>{{ review.comment }}</p>
+                    }
+                    <small>{{ review.createdAt | date: 'short' }}</small>
+                  </li>
                 }
               </ul>
             } @else {
-              <p class="seller-comments-empty">No comments yet.</p>
+              <p class="seller-comments-empty">No reviews yet.</p>
             }
           </div>
+
         </section>
       </aside>
     </article>

@@ -200,6 +200,7 @@
       color: #1f2937;
       backdrop-filter: blur(4px);
 
+      &.status-active,
       &.status-pending {
         background: #dcfce7;
         color: #166534;

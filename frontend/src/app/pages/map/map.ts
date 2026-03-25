@@ -106,7 +106,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     this.annoncesWithLocation.forEach((annonce) => {
       const lat = annonce.location!.lat;
       const lng = annonce.location!.lng;
-      const weight = annonce.status.toLowerCase() === 'pending' ? 1 : 0.45;
+      const weight = annonce.status.toLowerCase() === 'active' ? 1 : 0.45;
 
       heatPoints.push([lat, lng, weight]);
 
@@ -173,7 +173,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
 
   getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
-      pending: 'Available',
+      active: 'Available',
       expired: 'Expired',
       unavailable: 'Unavailable',
     };
@@ -198,7 +198,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     const price = this.escapeHtml(
       annonce.priceType.toLowerCase() === 'free'
         ? 'Free'
-        : `${annonce.priceAmount ?? 0} DT · ${this.getPriceLabel(annonce.priceType)}`
+        : `${annonce.priceValue ?? 0} DT · ${this.getPriceLabel(annonce.priceType)}`
     );
     const imageUrl = this.escapeHtml(this.getPhotoUrl(annonce.photos));
 

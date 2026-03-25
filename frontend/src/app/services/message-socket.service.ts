@@ -1,32 +1,38 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { io, Socket } from 'socket.io-client';
 import { firstValueFrom } from 'rxjs';
+import { io, Socket } from 'socket.io-client';
 
 export interface PrivateMessage {
-  id: number;
-  conversationId: number;
-  senderId: number;
-  recipientId: number;
+  id: string;
+  conversationId: string;
+  senderId: string;
+  recipientId: string;
   text: string;
   createdAt: string;
 }
 
 export interface ConversationSummary {
-  id: number;
+  id: string;
   otherParticipant: {
-    id: number;
+    id: string;
     displayName: string;
   };
   updatedAt: string;
   createdAt: string;
   lastMessage: {
-    id: number;
+    id: string;
     text: string;
     createdAt: string;
-    senderId: number;
+    senderId: string;
     senderName: string;
   } | null;
+}
+
+export interface ChatUserSummary {
+  id: string;
+  displayName: string;
+  email: string;
 }
 
 @Injectable({
@@ -37,15 +43,16 @@ export class MessageSocketService {
   private readonly socket: Socket;
   private readonly apiBase = 'http://localhost:3000/chat';
   private readonly storageKey = 'minwaste_user_id';
+  private readonly usersEndpoint = `${this.apiBase}/users`;
 
   readonly currentUserId = signal(this.resolveCurrentUserId());
   readonly conversations = signal<ConversationSummary[]>([]);
-  readonly selectedConversationId = signal<number | null>(null);
+  readonly selectedConversationId = signal<string | null>(null);
   readonly messages = signal<PrivateMessage[]>([]);
   readonly loadingConversations = signal(false);
   readonly loadingMessages = signal(false);
   readonly connected = signal(false);
-  readonly unreadConversations = signal<Record<number, number>>({});
+  readonly unreadConversations = signal<Record<string, number>>({});
 
   readonly selectedConversation = computed(() =>
     this.conversations().find((conversation) => conversation.id === this.selectedConversationId()) ?? null,
@@ -58,6 +65,7 @@ export class MessageSocketService {
   constructor() {
     this.socket = io('http://localhost:3000/messages', {
       transports: ['websocket'],
+      autoConnect: false,
       auth: {
         userId: this.currentUserId(),
       },
@@ -122,11 +130,13 @@ export class MessageSocketService {
   }
 
   async loadConversations(): Promise<void> {
+    await this.ensureValidCurrentUserId();
+
     this.loadingConversations.set(true);
 
     try {
       const userId = this.currentUserId();
-      const params = new HttpParams().set('userId', userId.toString());
+      const params = new HttpParams().set('userId', userId);
       const conversations = await firstValueFrom(
         this.http.get<ConversationSummary[]>(`${this.apiBase}/conversations`, { params }),
       );
@@ -136,10 +146,16 @@ export class MessageSocketService {
     }
   }
 
-  async openConversationWithUser(otherUserId: number): Promise<void> {
-    const payload: { currentUserId: number; otherUserId: number } = {
+  async openConversationWithUser(otherUserId: string): Promise<void> {
+    const normalizedOtherUserId = otherUserId?.trim();
+
+    if (!normalizedOtherUserId) {
+      return;
+    }
+
+    const payload: { currentUserId: string; otherUserId: string } = {
       currentUserId: this.currentUserId(),
-      otherUserId,
+      otherUserId: normalizedOtherUserId,
     };
 
     const openedConversation = await firstValueFrom(
@@ -156,14 +172,14 @@ export class MessageSocketService {
     await this.selectConversation(openedConversation.id);
   }
 
-  async selectConversation(conversationId: number): Promise<void> {
+  async selectConversation(conversationId: string): Promise<void> {
     this.selectedConversationId.set(conversationId);
     this.loadingMessages.set(true);
 
     try {
       const params = new HttpParams()
-        .set('conversationId', conversationId.toString())
-        .set('userId', this.currentUserId().toString());
+        .set('conversationId', conversationId)
+        .set('userId', this.currentUserId());
 
       const conversationMessages = await firstValueFrom(
         this.http.get<PrivateMessage[]>(`${this.apiBase}/messages`, { params }),
@@ -197,27 +213,43 @@ export class MessageSocketService {
     );
   }
 
-  private resolveCurrentUserId(): number {
-    const storedUserId = Number(localStorage.getItem(this.storageKey));
-
-    if (Number.isInteger(storedUserId) && storedUserId > 0) {
-      return storedUserId;
-    }
-
-    localStorage.setItem(this.storageKey, '1');
-    return 1;
+  private resolveCurrentUserId(): string {
+    return localStorage.getItem(this.storageKey)?.trim() ?? '';
   }
 
-  setCurrentUserId(userId: number): void {
-    if (!Number.isInteger(userId) || userId <= 0 || userId === this.currentUserId()) {
+  private async ensureValidCurrentUserId(): Promise<void> {
+    const users = await firstValueFrom(
+      this.http.get<ChatUserSummary[]>(this.usersEndpoint, {
+        params: new HttpParams().set('limit', '50'),
+      }),
+    );
+
+    if (!users?.length) {
+      throw new Error('No active users available for messaging.');
+    }
+
+    const currentId = this.currentUserId();
+    const hasCurrentUser = users.some((user) => user.id === currentId);
+    const chosenUserId = hasCurrentUser ? currentId : users[0].id;
+
+    if (chosenUserId !== currentId) {
+      this.currentUserId.set(chosenUserId);
+      localStorage.setItem(this.storageKey, chosenUserId);
+    }
+  }
+
+  setCurrentUserId(userId: string): void {
+    const normalizedUserId = userId?.trim();
+
+    if (!normalizedUserId || normalizedUserId === this.currentUserId()) {
       return;
     }
 
-    this.currentUserId.set(userId);
-    localStorage.setItem(this.storageKey, userId.toString());
+    this.currentUserId.set(normalizedUserId);
+    localStorage.setItem(this.storageKey, normalizedUserId);
 
     this.socket.auth = {
-      userId,
+      userId: normalizedUserId,
     };
     this.socket.connect();
 
@@ -229,6 +261,13 @@ export class MessageSocketService {
   }
 
   async initialize(): Promise<void> {
+    await this.ensureValidCurrentUserId();
+
+    this.socket.auth = {
+      userId: this.currentUserId(),
+    };
+
+    this.socket.connect();
     await this.loadConversations();
 
     const firstConversationId = this.conversations()[0]?.id;
@@ -237,12 +276,14 @@ export class MessageSocketService {
     }
   }
 
-  async ensureConversationFromRoute(otherUserId?: number | null): Promise<void> {
-    if (!otherUserId || !Number.isInteger(otherUserId) || otherUserId <= 0) {
+  async ensureConversationFromRoute(otherUserId?: string | null): Promise<void> {
+    const normalizedOtherUserId = otherUserId?.trim();
+
+    if (!normalizedOtherUserId) {
       return;
     }
 
-    await this.openConversationWithUser(otherUserId);
+    await this.openConversationWithUser(normalizedOtherUserId);
   }
 
   disconnect(): void {
@@ -263,11 +304,11 @@ export class MessageSocketService {
     return message.senderId === this.currentUserId();
   }
 
-  trackByConversation(_index: number, conversation: ConversationSummary): number {
+  trackByConversation(_index: number, conversation: ConversationSummary): string {
     return conversation.id;
   }
 
-  trackByMessage(_index: number, message: PrivateMessage): number {
+  trackByMessage(_index: number, message: PrivateMessage): string {
     return message.id;
   }
 
@@ -279,11 +320,11 @@ export class MessageSocketService {
     this.reconnect();
   }
 
-  selectConversationById(conversationId: number): Promise<void> {
+  selectConversationById(conversationId: string): Promise<void> {
     return this.selectConversation(conversationId);
   }
 
-  openConversation(otherUserId: number): Promise<void> {
+  openConversation(otherUserId: string): Promise<void> {
     return this.openConversationWithUser(otherUserId);
   }
 
@@ -291,7 +332,7 @@ export class MessageSocketService {
     return this.sendMessage(text);
   }
 
-  getCurrentUserId(): number {
+  getCurrentUserId(): string {
     return this.currentUserId();
   }
 
@@ -303,7 +344,7 @@ export class MessageSocketService {
     return this.unreadMessagesCount();
   }
 
-  getSelectedConversationId(): number | null {
+  getSelectedConversationId(): string | null {
     return this.selectedConversationId();
   }
 
@@ -327,11 +368,11 @@ export class MessageSocketService {
     return this.loadingMessages();
   }
 
-  getUnreadConversations(): Record<number, number> {
+  getUnreadConversations(): Record<string, number> {
     return this.unreadConversations();
   }
 
-  clearUnreadForConversation(conversationId: number): void {
+  clearUnreadForConversation(conversationId: string): void {
     this.unreadConversations.update((currentUnreadConversations) => {
       const nextUnreadConversations = { ...currentUnreadConversations };
       delete nextUnreadConversations[conversationId];

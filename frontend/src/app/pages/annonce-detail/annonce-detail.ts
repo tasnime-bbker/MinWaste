@@ -28,10 +28,9 @@ export class AnnonceDetail implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.routeSubscription = this.route.paramMap.subscribe((params) => {
-      const idParam = params.get('id');
-      const id = idParam ? Number(idParam) : Number.NaN;
+      const id = params.get('id')?.trim();
 
-      if (!Number.isInteger(id) || id <= 0) {
+      if (!id) {
         this.error = 'Invalid annonce id.';
         this.annonce = null;
         this.isLoading = false;
@@ -47,7 +46,7 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     this.annonceSubscription?.unsubscribe();
   }
 
-  loadAnnonce(id: number): void {
+  loadAnnonce(id: string): void {
     this.annonceSubscription?.unsubscribe();
     this.isLoading = true;
     this.error = null;
@@ -70,12 +69,12 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     });
   }
 
-  private loadAnnonceFromList(id: number): void {
+  private loadAnnonceFromList(id: string): void {
     this.annonceSubscription?.unsubscribe();
 
     this.annonceSubscription = this.annonceDataService.getAnnonces().subscribe({
       next: (annonces) => {
-        const matchedAnnonce = annonces.find((item) => Number(item.id) === Number(id)) ?? null;
+        const matchedAnnonce = annonces.find((item) => item.id === id) ?? null;
         this.annonce = matchedAnnonce;
         this.selectedPhotoIndex = 0;
 
@@ -135,7 +134,7 @@ export class AnnonceDetail implements OnInit, OnDestroy {
 
   getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
-      pending: 'Available',
+      active: 'Available',
       expired: 'Expired',
       unavailable: 'Unavailable',
     };
@@ -153,8 +152,8 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     return labels[priceType.toLowerCase()] ?? priceType;
   }
 
-  getStarIcons(stars?: number): string[] {
-    const normalized = Math.max(0, Math.min(5, Number(stars ?? 0)));
+  getStarIcons(fraudScore?: number): string[] {
+    const normalized = Math.max(0, Math.min(5, 5 - Number(fraudScore ?? 0) / 20));
     const fullStars = Math.floor(normalized);
     const hasHalfStar = normalized - fullStars >= 0.5;
     const icons: string[] = [];
@@ -174,8 +173,8 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     return icons;
   }
 
-  getFormattedStars(stars?: number): string {
-    const normalized = Math.max(0, Math.min(5, Number(stars ?? 0)));
+  getFormattedStars(fraudScore?: number): string {
+    const normalized = Math.max(0, Math.min(5, 5 - Number(fraudScore ?? 0) / 20));
     return normalized.toFixed(1);
   }
 
@@ -201,6 +200,11 @@ export class AnnonceDetail implements OnInit, OnDestroy {
     }
 
     return Math.max(0, Math.min(100, Number(fraudScore)));
+  }
+
+  getReviewStars(rating: number): string {
+    const normalizedRating = Math.max(1, Math.min(5, Math.round(rating || 0)));
+    return `${'★'.repeat(normalizedRating)}${'☆'.repeat(5 - normalizedRating)}`;
   }
 
   orderAnnonce(): void {

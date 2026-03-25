@@ -41,11 +41,11 @@
             <!-- Footer with Price and Time -->
             <div class="card-footer">
               <div class="price-section">
-                @if (annonce.priceType === 'free') {
+                @if (annonce.priceType.toLowerCase() === 'free') {
                   <span class="badge-free">Free</span>
                 } @else {
                   <div class="price-info">
-                    <span class="price-amount">{{ annonce.priceAmount | number: '1.2-2' }} DT</span>
+                    <span class="price-amount">{{ annonce.priceValue | number: '1.2-2' }} DT</span>
                     <span class="price-type">{{ getPriceLabel(annonce.priceType) }}</span>
                   </div>
                 }

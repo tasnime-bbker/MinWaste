@@ -60,7 +60,7 @@ export class AnnonceCards implements OnInit {
 
   getStatusLabel(status: string): string {
     const labels: { [key: string]: string } = {
-      'pending': 'Available',
+      'active': 'Available',
       'expired': 'Expired',
       'unavailable': 'Unavailable'
     };
@@ -116,7 +116,7 @@ export class AnnonceCards implements OnInit {
     return `${diffDays}d ago`;
   }
 
-  openAnnonce(id: number): void {
+  openAnnonce(id: string): void {
     this.router.navigate(['/annonce', id]);
   }
 }
