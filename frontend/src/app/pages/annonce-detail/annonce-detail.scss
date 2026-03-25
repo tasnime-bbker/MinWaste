@@ -475,6 +475,33 @@
       color: #374151;
       font-size: 0.8rem;
       line-height: 1.4;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+
+      strong {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      span {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      p {
+        width: 100%;
+        margin: 0.3rem 0 0;
+      }
+
+      small {
+        width: 100%;
+        display: block;
+        margin-top: 0.25rem;
+        color: #9ca3af;
+        font-size: 0.7rem;
+      }
     }
   }
 
