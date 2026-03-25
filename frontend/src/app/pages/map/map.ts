@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import { NavBar } from '../../components/nav-bar/nav-bar';
 import { AnnonceData, AnnonceDataService } from '../../services/annonce-data.service';
+import { SlugService } from '../../services/slug.service';
 
 @Component({
   selector: 'app-map-page',
@@ -25,7 +26,8 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(
     private readonly annonceDataService: AnnonceDataService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly slugService: SlugService
   ) {}
 
   ngOnInit(): void {
@@ -106,7 +108,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     this.annoncesWithLocation.forEach((annonce) => {
       const lat = annonce.location!.lat;
       const lng = annonce.location!.lng;
-      const weight = annonce.status.toLowerCase() === 'pending' ? 1 : 0.45;
+      const weight = annonce.status.toLowerCase() === 'active' ? 1 : 0.45;
 
       heatPoints.push([lat, lng, weight]);
 
@@ -137,7 +139,8 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
         }
 
         button.addEventListener('click', () => {
-          this.router.navigate(['/annonce', annonce.id]);
+          const slug = this.slugService.generateSlug(annonce.title, annonce.id);
+          this.router.navigate(['/annonce', slug]);
         });
       });
 
@@ -168,12 +171,24 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   getPhotoUrl(photos: string[]): string {
-    return photos.length > 0 ? photos[0] : 'assets/placeholder.jpg';
+    if (!photos || photos.length === 0) {
+      return 'assets/placeholder.jpg';
+    }
+    
+    const photoPath = photos[0];
+    
+    // If photo is already an asset path, return as-is
+    if (photoPath.startsWith('assets/')) {
+      return photoPath;
+    }
+    
+    // Otherwise treat as blob name and construct storage URL
+    return `${(window as any).__API_BASE_URL__ || 'http://localhost:3000/api'}/storage/photos/${photoPath}`;
   }
 
   getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
-      pending: 'Available',
+      active: 'Available',
       expired: 'Expired',
       unavailable: 'Unavailable',
     };
@@ -198,7 +213,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     const price = this.escapeHtml(
       annonce.priceType.toLowerCase() === 'free'
         ? 'Free'
-        : `${annonce.priceAmount ?? 0} DT · ${this.getPriceLabel(annonce.priceType)}`
+        : `${annonce.priceValue ?? 0} DT · ${this.getPriceLabel(annonce.priceType)}`
     );
     const imageUrl = this.escapeHtml(this.getPhotoUrl(annonce.photos));
 

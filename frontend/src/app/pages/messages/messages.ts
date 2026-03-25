@@ -25,9 +25,9 @@ export class MessagesPage implements OnInit, OnDestroy {
       await this.messageService.initialize();
 
       this.querySubscription = this.route.queryParamMap.subscribe((params) => {
-        const recipientId = Number(params.get('recipientId') ?? params.get('ownerId'));
+        const recipientId = (params.get('recipientId') ?? params.get('ownerId'))?.trim() ?? null;
 
-        if (Number.isInteger(recipientId) && recipientId > 0) {
+        if (recipientId) {
           void this.messageService
             .ensureConversationFromRoute(recipientId)
             .catch(() => {
@@ -83,7 +83,7 @@ export class MessagesPage implements OnInit, OnDestroy {
     return this.messageService.asDate(value);
   }
 
-  get selectedConversationId(): number | null {
+  get selectedConversationId(): string | null {
     return this.messageService.getSelectedConversationId();
   }
 
@@ -103,7 +103,7 @@ export class MessagesPage implements OnInit, OnDestroy {
     return this.messageService.getConnectionState();
   }
 
-  get currentUserId(): number {
+  get currentUserId(): string {
     return this.messageService.getCurrentUserId();
   }
 

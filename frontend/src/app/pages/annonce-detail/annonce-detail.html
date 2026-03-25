@@ -42,10 +42,10 @@
         }
 
         <section class="post-content">
-          <p class="category">{{ annonce.category || 'Annonce' }}</p>
+          <p class="category">{{ annonce.category || 'Item' }}</p>
           <h1>{{ annonce.title }}</h1>
 
-          <p class="description">{{ annonce.description || 'No description provided for this annonce.' }}</p>
+          <p class="description">{{ annonce.description || 'No description provided for this item.' }}</p>
 
           <div class="quick-meta">
             @if (annonce.location?.addr) {
@@ -66,7 +66,7 @@
             @if (annonce.priceType === 'FREE' || annonce.priceType === 'free') {
               <p class="value">Free</p>
             } @else {
-              <p class="value">{{ annonce.priceAmount | number: '1.2-2' }} DT</p>
+              <p class="value">{{ annonce.priceValue | number: '1.2-2' }} DT</p>
               <p class="sub">{{ getPriceLabel(annonce.priceType) }}</p>
             }
           </div>
@@ -82,6 +82,61 @@
           <ul>
             <li><span>Name</span><strong>{{ getOwnerName() }}</strong></li>
           </ul>
+
+          <div class="seller-rating-card">
+            <div class="seller-rating-head">
+              <p class="seller-rating-label">Seller rating</p>
+              <strong>{{ getFormattedStars(annonce.owner?.fraudScore) }}/5</strong>
+            </div>
+
+            <div class="seller-stars" aria-label="Seller stars">
+              @for (star of getStarIcons(annonce.owner?.fraudScore); track $index) {
+                <span [class.filled]="star !== '☆'">{{ star }}</span>
+              }
+            </div>
+
+            <p class="seller-rating-meta">
+              Computed from risk profile
+            </p>
+          </div>
+
+          <div class="trust-meter">
+            <p class="trust-title">Trust score</p>
+            <div class="meter-track">
+              <div class="meter-fill" [style.width.%]="getFraudPercent(annonce.fraudScore)"></div>
+            </div>
+            <p class="trust-meta">
+              Fraud score: {{ annonce.fraudScore ?? 0 }} · {{ getFraudLevel(annonce.fraudScore) }} risk
+            </p>
+          </div>
+
+          @if (annonce.owner?.badges && annonce.owner?.badges?.length) {
+            <div class="badge-list">
+              @for (badge of annonce.owner?.badges; track badge) {
+                <span class="owner-badge">{{ badge }}</span>
+              }
+            </div>
+          }
+
+          <div class="seller-comments">
+            <p class="seller-comments-title">Seller reviews</p>
+            @if (annonce.ownerReviews && annonce.ownerReviews.length > 0) {
+              <ul class="seller-comments-list">
+                @for (review of annonce.ownerReviews; track review.id) {
+                  <li>
+                    <strong>{{ review.reviewerName }}</strong>
+                    <span>{{ getReviewStars(review.rating) }}</span>
+                    @if (review.comment) {
+                      <p>{{ review.comment }}</p>
+                    }
+                    <small>{{ review.createdAt | date: 'short' }}</small>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="seller-comments-empty">No reviews yet.</p>
+            }
+          </div>
 
         </section>
       </aside>

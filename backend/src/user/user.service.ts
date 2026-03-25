@@ -358,7 +358,9 @@ export class UserService {
   }
 
   /**
-   * Count badges from the badges JSON array
+   * Count badges from the badges JSON array (array of badge names)
+   * @param badges - Array of badge names stored as Json
+   * @returns Number of badges the user has earned
    */
   private countBadges(badges: any): number {
     if (!badges) return 0;

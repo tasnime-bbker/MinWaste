@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { ItemService, ItemResponse } from '../../services/item.service';
 import { API_CONFIG } from '../../services/api.config';
 import { AnnounceNavigationService } from '../../services/announce-navigation.service';
+import { SlugService } from '../../services/slug.service';
 
 interface AnnonceData {
   id: string | number;
@@ -39,7 +40,8 @@ export class AnnonceCards implements OnInit {
   constructor(
     private itemService: ItemService,
     private router: Router,
-    private announceNavigationService: AnnounceNavigationService
+    private announceNavigationService: AnnounceNavigationService,
+    private slugService: SlugService
   ) {}
 
   ngOnInit() {
@@ -99,10 +101,16 @@ export class AnnonceCards implements OnInit {
       return 'assets/placeholder.jpg';
     }
     
-    const blobName = photos[0];
-    // Construct the secure photo URL using the storage endpoint
-    // Pattern: {API_BASE_URL}/api/storage/photos/{blobName}
-    return `${API_CONFIG.BASE_URL}/storage/photos/${blobName}`;
+    const photoPath = photos[0];
+    
+    // If photo is already an asset path (e.g., 'assets/sandwish.jpg'), return as-is
+    if (photoPath.startsWith('assets/')) {
+      return photoPath;
+    }
+    
+    // Otherwise treat as blob name and construct storage URL
+    // Pattern: {API_BASE_URL}/storage/photos/{blobName}
+    return `${API_CONFIG.BASE_URL}/storage/photos/${photoPath}`;
   }
 
   getStatusBadgeClass(status: string): string {
@@ -169,11 +177,8 @@ export class AnnonceCards implements OnInit {
   }
 
   openAnnonce(id: string | number): void {
-    // Find the item data from the loaded items
     const selectedItem = this.annonces().find(item => item.id === id);
     if (selectedItem) {
-      console.log('🔍 Selected item for navigation:', selectedItem);
-      // Convert AnnonceData back to ItemResponse format for navigation service
       const itemResponse: ItemResponse = {
         id: String(selectedItem.id),
         title: selectedItem.title,
@@ -192,10 +197,9 @@ export class AnnonceCards implements OnInit {
         createdAt: selectedItem.createdAt,
         photos: selectedItem.photos,
       };
-      console.log('📤 Passing to navigation service:', itemResponse);
-      // Store the item in service and navigate without exposing ID in URL
       this.announceNavigationService.setSelectedItem(itemResponse);
-      this.router.navigate(['/annonce']);
+      const slug = this.slugService.generateSlug(selectedItem.title, String(selectedItem.id));
+      this.router.navigate(['/annonce', slug]);
     }
   }
 }

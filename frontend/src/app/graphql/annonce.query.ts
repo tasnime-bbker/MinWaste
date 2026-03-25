@@ -15,29 +15,33 @@ export const GET_ANNONCES = gql`
         addr
       }
       status
-      suggestedCategory
       fraudScore
       createdAt
       expiresAt
       quantity
       priceType
-      priceAmount
+      priceValue
       owner {
         id
         displayName
         email
         points
         badges
-        stars
-        starsCount
-        sellerComments
+        fraudScore
+      }
+      ownerReviews {
+        id
+        rating
+        comment
+        createdAt
+        reviewerName
       }
     }
   }
 `;
 
 export const GET_ANNONCE_BY_ID = gql`
-  query GetAnnonce($id: Int!) {
+  query GetAnnonce($id: String!) {
     annonce(id: $id) {
       id
       ownerId
@@ -51,22 +55,26 @@ export const GET_ANNONCE_BY_ID = gql`
         addr
       }
       status
-      suggestedCategory
       fraudScore
       createdAt
       expiresAt
       quantity
       priceType
-      priceAmount
+      priceValue
       owner {
         id
         displayName
         email
         points
         badges
-        stars
-        starsCount
-        sellerComments
+        fraudScore
+      }
+      ownerReviews {
+        id
+        rating
+        comment
+        createdAt
+        reviewerName
       }
     }
   }
@@ -87,29 +95,33 @@ export const GET_ANNONCES_BY_CATEGORY = gql`
         addr
       }
       status
-      suggestedCategory
       fraudScore
       createdAt
       expiresAt
       quantity
       priceType
-      priceAmount
+      priceValue
       owner {
         id
         displayName
         email
         points
         badges
-        stars
-        starsCount
-        sellerComments
+        fraudScore
+      }
+      ownerReviews {
+        id
+        rating
+        comment
+        createdAt
+        reviewerName
       }
     }
   }
 `;
 
 export const GET_ANNONCES_BY_STATUS = gql`
-  query GetAnnoncesByStatus($status: String!) {
+  query GetAnnoncesByStatus($status: ItemStatus!) {
     annoncesByStatus(status: $status) {
       id
       ownerId
@@ -123,29 +135,33 @@ export const GET_ANNONCES_BY_STATUS = gql`
         addr
       }
       status
-      suggestedCategory
       fraudScore
       createdAt
       expiresAt
       quantity
       priceType
-      priceAmount
+      priceValue
       owner {
         id
         displayName
         email
         points
         badges
-        stars
-        starsCount
-        sellerComments
+        fraudScore
+      }
+      ownerReviews {
+        id
+        rating
+        comment
+        createdAt
+        reviewerName
       }
     }
   }
 `;
 
 export const GET_ANNONCES_BY_OWNER_ID = gql`
-  query GetAnnoncesByOwnerId($ownerId: Int!) {
+  query GetAnnoncesByOwnerId($ownerId: String!) {
     annoncesByOwnerId(ownerId: $ownerId) {
       id
       ownerId
@@ -159,22 +175,26 @@ export const GET_ANNONCES_BY_OWNER_ID = gql`
         addr
       }
       status
-      suggestedCategory
       fraudScore
       createdAt
       expiresAt
       quantity
       priceType
-      priceAmount
+      priceValue
       owner {
         id
         displayName
         email
         points
         badges
-        stars
-        starsCount
-        sellerComments
+        fraudScore
+      }
+      ownerReviews {
+        id
+        rating
+        comment
+        createdAt
+        reviewerName
       }
     }
   }

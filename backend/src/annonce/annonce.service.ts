@@ -1,17 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ItemStatus } from './annonce.entity';
 
 @Injectable()
 export class AnnonceService {
-  private ensureOwnerReputationSchemaPromise: Promise<void> | null = null;
-
   constructor(private prisma: PrismaService) {}
 
   private transformItem(item: any) {
     if (!item) return null;
     const { owner, photos, ...itemData } = item;
-    
-    // Parse photos JSON - stored as array of blob names
+
     let photoArray: string[] = [];
     if (photos) {
       try {
@@ -24,12 +22,35 @@ export class AnnonceService {
       }
     }
 
+    const ownerReviews = Array.isArray(owner?.reviewsReceived)
+      ? owner.reviewsReceived.map((review: any) => ({
+          id: review.id,
+          rating: review.rating,
+          comment: review.comment,
+          createdAt: review.createdAt,
+          reviewerName: review.reviewer?.displayName ?? `User ${review.reviewerId}`,
+        }))
+      : [];
+
     return {
       ...itemData,
+      location: {
+        lat: item.locationLat,
+        lng: item.locationLng,
+        addr: item.locationAddr,
+      },
       ownerName: owner?.displayName || 'Unknown',
       fraudScore: item.fraudScore ? parseFloat(item.fraudScore.toString()) : null,
       priceValue: item.priceValue ? parseFloat(item.priceValue.toString()) : null,
-      photos: photoArray, // Array of blob names - frontend uses /api/storage/photos/{blobName}
+      photos: photoArray,
+      owner: owner
+        ? {
+            ...owner,
+            badges: Array.isArray(owner.badges) ? owner.badges : [],
+            fraudScore: owner.fraudScore ? parseFloat(owner.fraudScore.toString()) : 0,
+          }
+        : null,
+      ownerReviews,
     };
   }
 
@@ -44,6 +65,19 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
+            fraudScore: true,
+            reviewsReceived: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                reviewer: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -51,7 +85,7 @@ export class AnnonceService {
         createdAt: 'desc',
       },
     });
-    return items.map(item => this.transformItem(item));
+    return items.map((item) => this.transformItem(item));
   }
 
   async findOne(id: string) {
@@ -65,6 +99,19 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
+            fraudScore: true,
+            reviewsReceived: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                reviewer: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -86,6 +133,19 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
+            fraudScore: true,
+            reviewsReceived: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                reviewer: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -93,12 +153,12 @@ export class AnnonceService {
         createdAt: 'desc',
       },
     });
-    return items.map(item => this.transformItem(item));
+    return items.map((item) => this.transformItem(item));
   }
 
-  async findByStatus(status: any) {
+  async findByStatus(status: ItemStatus | string) {
     const items = await this.prisma.item.findMany({
-      where: { status },
+      where: { status: status as any },
       include: {
         owner: {
           select: {
@@ -107,6 +167,19 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
+            fraudScore: true,
+            reviewsReceived: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                reviewer: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -114,7 +187,7 @@ export class AnnonceService {
         createdAt: 'desc',
       },
     });
-    return items.map(item => this.transformItem(item));
+    return items.map((item) => this.transformItem(item));
   }
 
   async findByOwnerId(ownerId: string, includeHidden: boolean = false) {
@@ -131,6 +204,19 @@ export class AnnonceService {
             email: true,
             points: true,
             badges: true,
+            fraudScore: true,
+            reviewsReceived: {
+              orderBy: { createdAt: 'desc' },
+              take: 10,
+              include: {
+                reviewer: {
+                  select: {
+                    id: true,
+                    displayName: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -138,7 +224,7 @@ export class AnnonceService {
         createdAt: 'desc',
       },
     });
-    return items.map(item => this.transformItem(item));
+    return items.map((item) => this.transformItem(item));
   }
 
   async updateStatus(id: string, status: any) {

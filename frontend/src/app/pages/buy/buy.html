@@ -110,7 +110,7 @@
     } @else {
       <div class="products-grid">
         @for (annonce of filteredAnnonces; track annonce.id) {
-          <article class="product-card" (click)="openAnnonce(annonce.id)">
+          <article class="product-card" (click)="openAnnonce(annonce.id, annonce.title)">
             <div class="product-image">
               <img [src]="getPhotoUrl(annonce.photos)" [alt]="annonce.title" />
               <span class="status-badge" [ngClass]="'status-' + getEffectiveStatus(annonce)">
@@ -131,13 +131,13 @@
                 <div class="seller-meta">
                   <p class="seller-name">{{ annonce.owner?.displayName || ('Owner #' + annonce.ownerId) }}</p>
                   <div class="seller-rating">
-                    <span class="rating-value">{{ getSellerRating(annonce.owner?.stars) }}</span>
+                    <span class="rating-value">{{ getSellerRating(annonce.owner?.fraudScore) }}</span>
                     <span class="rating-stars">
-                      @for (star of getStarIcons(annonce.owner?.stars); track $index) {
+                      @for (star of getStarIcons(annonce.owner?.fraudScore); track $index) {
                         <span [class.filled]="star !== '☆'">{{ star }}</span>
                       }
                     </span>
-                    <span class="rating-count">({{ annonce.owner?.starsCount ?? 0 }})</span>
+                    <span class="rating-count">(risk-based)</span>
                   </div>
                 </div>
               </div>
@@ -147,11 +147,11 @@
               }
 
               <div class="product-footer">
-                @if (annonce.priceType === 'free') {
+                @if (annonce.priceType.toLowerCase() === 'free') {
                   <span class="price-free">Free</span>
                 } @else {
                   <div class="price-info">
-                    <span class="price-amount">{{ annonce.priceAmount | number: '1.2-2' }} DT</span>
+                    <span class="price-amount">{{ annonce.priceValue | number: '1.2-2' }} DT</span>
                     <span class="price-type">{{ getPriceLabel(annonce.priceType) }}</span>
                   </div>
                 }

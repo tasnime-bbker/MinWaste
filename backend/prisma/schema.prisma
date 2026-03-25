@@ -1,10 +1,10 @@
 generator client {
   provider = "prisma-client-js"
+  binaryTargets = ["windows"]
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -15,7 +15,7 @@ model User {
   phone            String?
   role             Role           @default(USER)
   points           Int            @default(0)
-  badges           Json           @default("[]")
+  badges           Json           @default("[]") 
   fraudScore       Float          @default(0)
   createdAt        DateTime       @default(now())
   deletedAt        DateTime?

@@ -5,6 +5,7 @@ import { Acceuil } from './pages/acceuil/acceuil';
 import { Buy } from './pages/buy/buy';
 import { MapPage } from './pages/map/map';
 import { AnnonceDetail } from './pages/annonce-detail/annonce-detail';
+import { MessagesPage } from './pages/messages/messages';
 import { AdminDashboard } from './pages/admin-dashboard/admin-dashboard';
 import { AdminUsers } from './pages/admin-users/admin-users';
 import { AdminAnnouncements } from './pages/admin-announcements/admin-announcements';
@@ -25,8 +26,16 @@ export const routes: Routes = [
     component: MapPage,
   },
   {
+    path: 'annonce/:slug',
+    component: AnnonceDetail,
+  },
+  {
     path: 'annonce',
     component: AnnonceDetail,
+  },
+  {
+    path: 'messages',
+    component: MessagesPage,
   },
   {
     path: 'create-announce',

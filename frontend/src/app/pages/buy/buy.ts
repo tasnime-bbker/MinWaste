@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { NavBar } from '../../components/nav-bar/nav-bar';
 import { AnnonceData, AnnonceDataService } from '../../services/annonce-data.service';
+import { SlugService } from '../../services/slug.service';
 
 type TimeFilter = 'any' | '24h' | '3d' | '7d';
 
@@ -27,7 +28,7 @@ export class Buy implements OnInit {
   timeFilter: TimeFilter = 'any';
 
   readonly availabilityOptions = [
-    { value: 'pending', label: 'Available' },
+    { value: 'active', label: 'Available' },
     { value: 'unavailable', label: 'Unavailable' },
     { value: 'expired', label: 'Expired' },
   ];
@@ -40,7 +41,8 @@ export class Buy implements OnInit {
 
   constructor(
     private readonly annonceDataService: AnnonceDataService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly slugService: SlugService
   ) {}
 
   ngOnInit(): void {
@@ -122,11 +124,11 @@ export class Buy implements OnInit {
     this.filteredAnnonces = this.annonces.filter((annonce) => {
       const status = this.getEffectiveStatus(annonce);
       const priceType = annonce.priceType.toLowerCase();
-      const priceAmount = annonce.priceType.toLowerCase() === 'free' ? 0 : (annonce.priceAmount ?? 0);
+      const priceValue = annonce.priceType.toLowerCase() === 'free' ? 0 : (annonce.priceValue ?? 0);
       const location = annonce.location?.addr?.toLowerCase() ?? '';
       const title = annonce.title.toLowerCase();
-      const description = (annonce.description ?? '').toLowerCase();
-      const category = (annonce.category ?? '').toLowerCase();
+      const description = annonce.description.toLowerCase();
+      const category = annonce.category.toLowerCase();
 
       const matchesSearch =
         searchQuery.length === 0 ||
@@ -141,8 +143,8 @@ export class Buy implements OnInit {
       const matchesPriceType =
         this.selectedPriceTypes.length === 0 || this.selectedPriceTypes.includes(priceType);
 
-      const matchesMinPrice = this.minPrice === null || priceAmount >= this.minPrice;
-      const matchesMaxPrice = this.maxPrice === null || priceAmount <= this.maxPrice;
+      const matchesMinPrice = this.minPrice === null || priceValue >= this.minPrice;
+      const matchesMaxPrice = this.maxPrice === null || priceValue <= this.maxPrice;
 
       const matchesPlace = placeQuery.length === 0 || location.includes(placeQuery);
       const matchesTime = this.matchesTimeFilter(annonce.createdAt);
@@ -191,12 +193,24 @@ export class Buy implements OnInit {
   }
 
   getPhotoUrl(photos: string[]): string {
-    return photos.length > 0 ? photos[0] : 'assets/placeholder.jpg';
+    if (!photos || photos.length === 0) {
+      return 'assets/placeholder.jpg';
+    }
+    
+    const photoPath = photos[0];
+    
+    // If photo is already an asset path, return as-is
+    if (photoPath.startsWith('assets/')) {
+      return photoPath;
+    }
+    
+    // Otherwise treat as blob name and construct storage URL
+    return `${(window as any).__API_BASE_URL__ || 'http://localhost:3000/api'}/storage/photos/${photoPath}`;
   }
 
   getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
-      pending: 'Available',
+      active: 'Available',
       expired: 'Expired',
       unavailable: 'Unavailable',
     };
@@ -219,13 +233,13 @@ export class Buy implements OnInit {
     return normalizedName.length > 0 ? normalizedName.charAt(0).toUpperCase() : 'U';
   }
 
-  getSellerRating(stars?: number): string {
-    const normalized = Math.max(0, Math.min(5, Number(stars ?? 0)));
+  getSellerRating(fraudScore?: number): string {
+    const normalized = Math.max(0, Math.min(5, 5 - Number(fraudScore ?? 0) / 20));
     return normalized.toFixed(1);
   }
 
-  getStarIcons(stars?: number): string[] {
-    const normalized = Math.max(0, Math.min(5, Number(stars ?? 0)));
+  getStarIcons(fraudScore?: number): string[] {
+    const normalized = Math.max(0, Math.min(5, 5 - Number(fraudScore ?? 0) / 20));
     const fullStars = Math.floor(normalized);
     const hasHalfStar = normalized - fullStars >= 0.5;
     const icons: string[] = [];
@@ -264,7 +278,8 @@ export class Buy implements OnInit {
     return `${diffDays}d ago`;
   }
 
-  openAnnonce(id: number): void {
-    this.router.navigate(['/annonce', id]);
+  openAnnonce(id: string, title: string): void {
+    const slug = this.slugService.generateSlug(title, id);
+    this.router.navigate(['/annonce', slug]);
   }
 }

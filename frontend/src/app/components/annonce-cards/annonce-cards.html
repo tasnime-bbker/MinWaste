@@ -41,7 +41,7 @@
             <!-- Footer with Price and Time -->
             <div class="card-footer">
               <div class="price-section">
-                @if (annonce.priceType === 'free') {
+                @if (annonce.priceType.toLowerCase() === 'free') {
                   <span class="badge-free">Free</span>
                 } @else {
                   <div class="price-info">

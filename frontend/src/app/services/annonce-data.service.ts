@@ -17,33 +17,39 @@ export interface Location {
 }
 
 export interface Owner {
-  id: number;
+  id: string;
   displayName: string;
   email?: string;
   points?: number;
   badges?: string[];
-  stars?: number;
-  starsCount?: number;
-  sellerComments?: string[];
+  fraudScore?: number;
+}
+
+export interface OwnerReview {
+  id: string;
+  rating: number;
+  comment?: string;
+  createdAt: string;
+  reviewerName: string;
 }
 
 export interface AnnonceData {
-  id: number;
-  ownerId: number;
+  id: string;
+  ownerId: string;
   title: string;
-  description?: string;
-  category?: string;
+  description: string;
+  category: string;
   photos: string[];
   location?: Location;
-  status: string; // 'expired', 'pending', 'unavailable'
-  suggestedCategory?: string[];
+  status: string;
   fraudScore?: number;
   createdAt: string;
   expiresAt?: string;
-  quantity?: number;
-  priceType: string; // 'free', 'unit', 'bulk'
-  priceAmount?: number;
+  quantity: number;
+  priceType: string;
+  priceValue: number;
   owner?: Owner;
+  ownerReviews?: OwnerReview[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -66,7 +72,7 @@ export class AnnonceDataService {
       );
   }
 
-  getAnnonceById(id: number): Observable<AnnonceData> {
+  getAnnonceById(id: string): Observable<AnnonceData> {
     return this.apollo
       .watchQuery({
         query: GET_ANNONCE_BY_ID,
@@ -103,7 +109,7 @@ export class AnnonceDataService {
       }));
   }
 
-  getAnnoncesByOwnerId(ownerId: number): Observable<AnnonceData[]> {
+  getAnnoncesByOwnerId(ownerId: string): Observable<AnnonceData[]> {
     return this.apollo
       .watchQuery({
         query: GET_ANNONCES_BY_OWNER_ID,
