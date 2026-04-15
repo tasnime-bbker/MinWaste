@@ -1,18 +1,17 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection, inject } from '@angular/core';
+import { ApplicationConfig, provideAppInitializer } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { adminApiAuthInterceptor } from './core/http/admin-api-auth.interceptor';
 import { provideApollo } from 'apollo-angular';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpLink } from 'apollo-angular/http';
-
 import { routes } from './app.routes';
-import { apolloOptionsFactory } from './apollo/apollo-config';
+import { apolloOptionsFactory } from './core/graphql/apollo.provider';
+import { loadFirebaseWebConfigFromBackend } from './core/auth/firebase-web.config';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideBrowserGlobalErrorListeners(),
-    provideZoneChangeDetection({ eventCoalescing: true }),
+    provideAppInitializer(() => loadFirebaseWebConfigFromBackend()),
     provideRouter(routes),
-    provideHttpClient(),
-    provideApollo(() => apolloOptionsFactory(inject(HttpLink))),
-  ]
+    provideHttpClient(withInterceptors([adminApiAuthInterceptor])),
+    provideApollo(() => apolloOptionsFactory()), // ✅ passe la factory ici
+  ],
 };

@@ -1,25 +1,29 @@
-import { Component, signal, computed } from '@angular/core';
-import { RouterOutlet, Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
-import { NavBar } from './components/nav-bar/nav-bar';
+import { Component, inject, signal } from '@angular/core';
+import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { AdminNavBar } from './components/admin-nav-bar/admin-nav-bar';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, CommonModule, NavBar, AdminNavBar],
+  imports: [RouterOutlet, AdminNavBar],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrl: './app.scss',
 })
 export class App {
-  protected readonly title = signal('frontend');
-  isAdminRoute = signal(false);
+  private readonly router = inject(Router);
 
-  constructor(private router: Router) {
-    this.router.events.subscribe(() => {
-      const currentRoute = this.router.url;
-      this.isAdminRoute.set(currentRoute.startsWith('/admin'));
-    });
+  /** Purple admin chrome only on `/admin` routes (not mixed with user NavBar). */
+  protected readonly isAdminRoute = signal(false);
+
+  constructor() {
+    const sync = () => {
+      const path = this.router.url.split('?')[0];
+      this.isAdminRoute.set(path === '/admin' || path.startsWith('/admin/'));
+    };
+    sync();
+    this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe(() => sync());
   }
 }
-

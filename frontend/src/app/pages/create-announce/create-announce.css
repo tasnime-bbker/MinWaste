@@ -1,7 +1,8 @@
 .create-announce-page {
   min-height: 100vh;
   background: linear-gradient(135deg, #f5f9f7 0%, #e8f0ed 50%, #dfe8e5 100%);
-  padding: clamp(1rem, 3vw, 2rem) clamp(0.5rem, 2vw, 1rem);
+  padding: calc(70px + clamp(1rem, 3vw, 2rem)) clamp(0.5rem, 2vw, 1rem)
+    clamp(1rem, 3vw, 2rem);
   position: relative;
   overflow-x: hidden;
 }

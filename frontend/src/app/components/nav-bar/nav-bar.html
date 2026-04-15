@@ -6,25 +6,30 @@
       <span class="logo-text">MinWaste</span>
     </div>
 
-    <ul class="navbar-menu">
-      <li><a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-link">Home</a></li>
-      <li><a routerLink="/buy" routerLinkActive="active" class="nav-link">Buy</a></li>
-      <li><a routerLink="/announce-history" routerLinkActive="active" class="nav-link">History</a></li>
-      <li><a routerLink="/map" routerLinkActive="active" class="nav-link">Map</a></li>
-      <li>
-        <a routerLink="/messages" routerLinkActive="active" class="nav-link messages-nav-link">
-          Messages
-          @if (unreadMessagesCount() > 0) {
-            <span class="messages-badge">{{ unreadMessagesCount() }}</span>
-          }
-        </a>
-      </li>
-    </ul>
-
-    <a routerLink="/create-announce" class="btn-create-announce">
-      <span class="btn-icon">➕</span>
-      <span class="btn-text">Create</span>
-    </a>
+    <nav class="navbar-menu-wrap" aria-label="Navigation principale">
+      <span class="navbar-menu-label">Menu</span>
+      <ul class="navbar-menu">
+        <li><a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-link">Home</a></li>
+        <li><a routerLink="/buy" routerLinkActive="active" class="nav-link">Buy</a></li>
+        <li><a routerLink="/announce-history" routerLinkActive="active" class="nav-link">Mes annonces</a></li>
+        <li><a routerLink="/create-announce" routerLinkActive="active" class="nav-link">Sell</a></li>
+        <li><a routerLink="/map" routerLinkActive="active" class="nav-link">Map</a></li>
+        <li>
+          <a routerLink="/messages" routerLinkActive="active" class="nav-link messages-nav-link">
+            Messages
+            @if (unreadMessagesCount() > 0) {
+              <span class="messages-badge">{{ unreadMessagesCount() }}</span>
+            }
+          </a>
+        </li>
+        <li><a routerLink="/notifications" routerLinkActive="active" class="nav-link">Notifications</a></li>
+        @if (isAdmin()) {
+          <li>
+            <a routerLink="/admin" routerLinkActive="active" class="nav-link nav-link--admin">Administration</a>
+          </li>
+        }
+      </ul>
+    </nav>
 
     <div class="navbar-user" (click)="toggleUserMenu()">
       <div class="user-avatar">
@@ -40,8 +45,11 @@
       @if (userMenuOpen()) {
         <div class="user-dropdown">
           <a routerLink="/profile" class="dropdown-item" (click)="userMenuOpen.set(false)">Profile</a>
-          <a routerLink="/settings" class="dropdown-item" (click)="userMenuOpen.set(false)">Settings</a>
-          <a routerLink="/logout" class="dropdown-item" (click)="userMenuOpen.set(false)">Logout</a>
+          <a routerLink="/profile/edit" class="dropdown-item" (click)="userMenuOpen.set(false)">Settings</a>
+          @if (isAdmin()) {
+            <a routerLink="/admin" class="dropdown-item" (click)="userMenuOpen.set(false)">Administration</a>
+          }
+          <button type="button" class="dropdown-item dropdown-item--btn" (click)="logout()">Logout</button>
         </div>
       }
     </div>
@@ -51,28 +59,23 @@
 <!-- Mobile Bottom Navigation -->
 <nav class="navbar-mobile">
   <ul class="mobile-nav-menu">
-    @for (item of navItems; track item.route) {
+    @for (item of navItems(); track item.route) {
       <li>
         <a 
           [routerLink]="item.route" 
           routerLinkActive="active"
           [routerLinkActiveOptions]="{exact: item.route === '/'}"
           class="mobile-nav-link"
+          [class.mobile-nav-messages]="item.route === '/messages'"
         >
           <span class="mobile-nav-icon">{{ getIcon(item.icon) }}</span>
+          @if (item.route === '/messages' && unreadMessagesCount() > 0) {
+            <span class="messages-badge mobile-badge">{{ unreadMessagesCount() }}</span>
+          }
           <span class="mobile-nav-label">{{ item.label }}</span>
         </a>
       </li>
     }
-    <li>
-      <a routerLink="/messages" routerLinkActive="active" class="mobile-nav-link">
-        <span class="mobile-nav-icon">💬</span>
-        <span class="mobile-nav-label">Messages</span>
-        @if (unreadMessagesCount() > 0) {
-          <span class="messages-badge mobile-badge">{{ unreadMessagesCount() }}</span>
-        }
-      </a>
-    </li>
     <li>
       <button (click)="toggleUserMenu()" class="mobile-nav-link mobile-nav-profile" [class.active]="userMenuOpen()">
         <span class="mobile-nav-icon">👤</span>
@@ -81,8 +84,11 @@
       @if (userMenuOpen()) {
         <div class="mobile-profile-dropdown">
           <a routerLink="/profile" class="mobile-dropdown-item" (click)="userMenuOpen.set(false)">Profile</a>
-          <a routerLink="/settings" class="mobile-dropdown-item" (click)="userMenuOpen.set(false)">Settings</a>
-          <a routerLink="/logout" class="mobile-dropdown-item" (click)="userMenuOpen.set(false)">Logout</a>
+          <a routerLink="/profile/edit" class="mobile-dropdown-item" (click)="userMenuOpen.set(false)">Settings</a>
+          @if (isAdmin()) {
+            <a routerLink="/admin" class="mobile-dropdown-item" (click)="userMenuOpen.set(false)">Administration</a>
+          }
+          <button type="button" class="mobile-dropdown-item mobile-dropdown-item--btn" (click)="logout()">Logout</button>
         </div>
       }
     </li>

@@ -1,7 +1,10 @@
+<app-nav-bar></app-nav-bar>
+
 <div class="announce-history-container">
   <div class="header">
     <h1>My Announcements</h1>
-    </div>
+    <a routerLink="/create-announce" class="btn-primary">+ New Announcement</a>
+  </div>
 
   <!-- Filter Section -->
   <div *ngIf="!isLoading && announces.length > 0" class="filter-section">
@@ -55,7 +58,7 @@
   <!-- Empty State -->
   <div *ngIf="!isLoading && !errorMessage && emptyMessage" class="empty-state">
     <p>{{ emptyMessage }}</p>
-    <a href="/create-announce" class="btn-primary">Create Announcement</a>
+    <a routerLink="/create-announce" class="btn-primary">Create Announcement</a>
   </div>
 
   <!-- Announcements List -->

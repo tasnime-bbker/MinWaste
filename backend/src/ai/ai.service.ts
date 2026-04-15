@@ -4,25 +4,21 @@ import { CorrectDescriptionDto, DescriptionCorrectionResponse } from './dto/corr
 
 @Injectable()
 export class AiService {
-  private client: AzureOpenAI;
-  private deploymentId: string;
+  private client: AzureOpenAI | null = null;
+  private deploymentId = '';
 
   constructor() {
     const apiKey = process.env.AZURE_OPENAI_KEY;
     const endpoint = process.env.AZURE_OPENAI_ENDPOINT;
     this.deploymentId = process.env.AZURE_OPENAI_DEPLOYMENT || '';
 
-    if (!apiKey || !endpoint || !this.deploymentId) {
-      throw new Error(
-        'Azure OpenAI credentials are not properly configured. Please set AZURE_OPENAI_KEY, AZURE_OPENAI_ENDPOINT, and AZURE_OPENAI_DEPLOYMENT environment variables.',
-      );
+    if (apiKey && endpoint && this.deploymentId) {
+      this.client = new AzureOpenAI({
+        apiKey,
+        endpoint,
+        apiVersion: '2024-10-21',
+      });
     }
-
-    this.client = new AzureOpenAI({
-      apiKey: apiKey,
-      endpoint: endpoint,
-      apiVersion: '2024-10-21',
-    });
   }
 
   /**
@@ -32,13 +28,19 @@ export class AiService {
     dto: CorrectDescriptionDto,
   ): Promise<DescriptionCorrectionResponse> {
     try {
+      if (!this.client || !this.deploymentId) {
+        throw new InternalServerErrorException(
+          'Azure OpenAI is not configured (AZURE_OPENAI_KEY, AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_DEPLOYMENT).',
+        );
+      }
+
       if (!dto.description || dto.description.trim().length === 0) {
         throw new BadRequestException('Description cannot be empty');
       }
 
       const prompt = this.buildCorrectionPrompt(dto.description);
 
-      const response = await this.client.chat.completions.create({
+      const response = await this.client!.chat.completions.create({
         model: this.deploymentId,
         messages: [
           {

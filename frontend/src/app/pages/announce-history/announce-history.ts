@@ -1,15 +1,27 @@
-import { Component, OnInit } from '@angular/core';
+﻿import {
+  ChangeDetectorRef,
+  Component,
+  NgZone,
+  OnInit,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { timeout } from 'rxjs/operators';
 import { ItemService, ItemResponse } from '../../services/item.service';
 import { AnnounceListComponent } from '../../components/announce-list/announce-list';
-import { LoggerService } from '../../services/logger.service';
+import { NavBar } from '../../components/nav-bar/nav-bar';
 
 @Component({
   selector: 'app-announce-history',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, AnnounceListComponent],
+  imports: [
+    CommonModule,
+    RouterModule,
+    FormsModule,
+    AnnounceListComponent,
+    NavBar,
+  ],
   templateUrl: './announce-history.html',
   styleUrl: './announce-history.css',
 })
@@ -24,11 +36,20 @@ export class AnnounceHistoryPage implements OnInit {
   filterCategory: string = '';
   filterStatus: string = '';
   categories: string[] = [];
-  statuses: string[] = ['active', 'expired', 'Unavailable'];
+  /** Statuts Prisma (item_status) — pas « active » */
+  statuses: string[] = [
+    'PUBLISHED',
+    'DRAFT',
+    'RESERVED',
+    'UNAVAILABLE',
+    'EXPIRED',
+    'BLOCKED',
+  ];
 
   constructor(
-    private itemService: ItemService,
-    private logger: LoggerService
+    private readonly itemService: ItemService,
+    private readonly ngZone: NgZone,
+    private readonly cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
@@ -40,34 +61,66 @@ export class AnnounceHistoryPage implements OnInit {
     this.errorMessage = null;
     this.emptyMessage = null;
 
-    const userId = localStorage.getItem('userId');
-    this.logger.debug('Loading announce history for user');
-
-    this.itemService.getUserAnnounces().subscribe({
-      next: (data) => {
-        this.isLoading = false;
-        this.logger.logApiResponse('Announcements fetched', data);
-        if (data.length === 0) {
-          this.emptyMessage = 'You have no announcements yet. Create one now!';
-        } else {
-          this.announces = data;
-          // Extract unique categories and sort
-          this.categories = [...new Set(data.map(a => a.category))].sort();
-          this.applyFilters();
-        }
-      },
-      error: (error) => {
-        this.isLoading = false;
-        this.logger.logApiError('Error loading announcements', error);
-        this.errorMessage = 'Failed to load your announcements. Please try again.';
-      },
-    });
+    this.itemService
+      .getUserAnnounces()
+      .pipe(timeout(45_000))
+      .subscribe({
+        next: (data) => {
+          this.ngZone.run(() => {
+            this.isLoading = false;
+            this.announces = Array.isArray(data) ? data : [];
+            if (this.announces.length === 0) {
+              this.emptyMessage =
+                'No announcements for this account. Create one or verify you are logged in with the same account used during creation.';
+              this.filteredAnnounces = [];
+              this.categories = [];
+            } else {
+              this.emptyMessage = null;
+              this.categories = [
+                ...new Set(
+                  this.announces.map((a) => a.category).filter(Boolean),
+                ),
+              ].sort() as string[];
+              this.applyFilters();
+            }
+            this.cdr.markForCheck();
+          });
+        },
+        error: (error: unknown) => {
+          console.error('Error loading announcements:', error);
+          this.ngZone.run(() => {
+            this.isLoading = false;
+            const e = error as {
+              name?: string;
+              message?: string;
+              error?: { message?: string | string[] };
+            };
+            if (e?.name === 'TimeoutError') {
+              this.errorMessage =
+                'Server not responding (timeout). Verify that the backend is running on http://localhost:4000.';
+            } else if (Array.isArray(e?.error?.message)) {
+              this.errorMessage = e.error!.message.join(' • ');
+            } else if (typeof e?.error?.message === 'string') {
+              this.errorMessage = e.error.message;
+            } else if (typeof e?.message === 'string') {
+              this.errorMessage = e.message;
+            } else {
+              this.errorMessage =
+                'Unable to load your announcements. Check the connection and try again.';
+            }
+            this.cdr.markForCheck();
+          });
+        },
+      });
   }
 
   applyFilters(): void {
     this.filteredAnnounces = this.announces.filter((announce) => {
-      const matchCategory = !this.filterCategory || announce.category === this.filterCategory;
-      const matchStatus = !this.filterStatus || announce.status.toUpperCase() === this.filterStatus.toUpperCase();
+      const matchCategory =
+        !this.filterCategory || announce.category === this.filterCategory;
+      const matchStatus =
+        !this.filterStatus ||
+        announce.status.toUpperCase() === this.filterStatus.toUpperCase();
       return matchCategory && matchStatus;
     });
   }

@@ -1,102 +1,108 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { BlobServiceClient } from '@azure/storage-blob';
 import { v4 as uuidv4 } from 'uuid';
+import * as fs from 'fs/promises';
 import * as path from 'path';
 
 @Injectable()
 export class AzureStorageService {
-  private blobServiceClient: BlobServiceClient;
-  private containerName: string;
+  private blobServiceClient: BlobServiceClient | null = null;
+  private containerName: string | null = null;
+
+  private readonly localUploadDir = path.join(
+    process.cwd(),
+    'uploads',
+    'items',
+  );
 
   constructor() {
     const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING;
     const containerName = process.env.CONTAINER_NAME;
 
-    if (!connectionString || !containerName) {
-      throw new Error('Azure Storage credentials not configured');
+    if (connectionString && containerName) {
+      this.blobServiceClient = BlobServiceClient.fromConnectionString(
+        connectionString,
+      );
+      this.containerName = containerName;
     }
-
-    this.blobServiceClient = BlobServiceClient.fromConnectionString(
-      connectionString,
-    );
-    this.containerName = containerName;
   }
 
+  /** true si upload Azure disponible */
+  isAzureConfigured(): boolean {
+    return !!(this.blobServiceClient && this.containerName);
+  }
+
+  private ensureAzureClient() {
+    if (!this.blobServiceClient || !this.containerName) {
+      throw new BadRequestException(
+        'Azure Storage is not configured (AZURE_STORAGE_CONNECTION_STRING, CONTAINER_NAME)',
+      );
+    }
+  }
+
+  /**
+   * Upload : Azure si configuré, sinon disque local (`uploads/items/`) pour le dev.
+   */
   async uploadPhoto(file: Express.Multer.File): Promise<string> {
-    const containerClient = this.blobServiceClient.getContainerClient(
-      this.containerName,
-    );
-
-    // Créer un nom unique pour l'image (sans dossier)
-    const extension = path.extname(file.originalname);
+    const extension = path.extname(file.originalname) || '.jpg';
     const blobName = `${uuidv4()}${extension}`;
-    const blockBlobClient = containerClient.getBlockBlobClient(blobName);
 
-    // Upload le fichier
-    await blockBlobClient.upload(file.buffer, file.buffer.length, {
-      blobHTTPHeaders: {
-        blobContentType: file.mimetype,
-      },
-    });
+    if (this.isAzureConfigured()) {
+      this.ensureAzureClient();
+      const containerClient = this.blobServiceClient!.getContainerClient(
+        this.containerName!,
+      );
+      const blockBlobClient = containerClient.getBlockBlobClient(blobName);
+      await blockBlobClient.upload(file.buffer, file.buffer.length, {
+        blobHTTPHeaders: {
+          blobContentType: file.mimetype,
+        },
+      });
+      return blobName;
+    }
 
-    // Retourner seulement le nom du fichier
+    await fs.mkdir(this.localUploadDir, { recursive: true });
+    const dest = path.join(this.localUploadDir, blobName);
+    await fs.writeFile(dest, file.buffer);
+    // eslint-disable-next-line no-console
+    console.log(`[storage] Photo saved locally: ${dest}`);
     return blobName;
   }
 
   async deletePhoto(blobName: string): Promise<void> {
     try {
-      if (!blobName) {
+      if (!blobName) return;
+
+      if (this.isAzureConfigured()) {
+        const containerClient = this.blobServiceClient!.getContainerClient(
+          this.containerName!,
+        );
+        const blockBlobClient = containerClient.getBlockBlobClient(blobName);
+        await blockBlobClient.delete();
         return;
       }
 
-      const containerClient = this.blobServiceClient.getContainerClient(
-        this.containerName,
-      );
-      const blockBlobClient = containerClient.getBlockBlobClient(blobName);
-
-      await blockBlobClient.delete();
+      const filePath = path.join(this.localUploadDir, path.basename(blobName));
+      await fs.unlink(filePath).catch(() => undefined);
     } catch (error) {
-      console.error('Error deleting blob:', error);
+      console.error('Error deleting photo:', error);
     }
   }
 
-  async downloadPhoto(blobName: string): Promise<Buffer> {
-    try {
-      if (!blobName) {
-        throw new BadRequestException('Blob name is required');
-      }
-
-      const containerClient = this.blobServiceClient.getContainerClient(
-        this.containerName,
-      );
-      const blockBlobClient = containerClient.getBlockBlobClient(blobName);
-
-      const downloadBlockBlobResponse = await blockBlobClient.download();
-      return downloadBlockBlobResponse.readableStreamBody
-        ? await this.streamToBuffer(downloadBlockBlobResponse.readableStreamBody)
-        : Buffer.alloc(0);
-    } catch (error: any) {
-      // Handle 404 - blob not found
-      if (error?.details?.errorCode === 'BlobNotFound' || error?.statusCode === 404) {
-        console.warn(`Blob not found: ${blobName}`);
-        throw new BadRequestException(`Photo not found: ${blobName}`);
-      }
-      
-      console.error('Error downloading blob:', error);
-      throw new BadRequestException('Failed to download photo');
+  getPhotoUrl(blobName: string): string {
+    const baseUrl = process.env.NEXT_PUBLIC_AZURE_STORAGE_BASE_URL;
+    if (baseUrl) {
+      return `${baseUrl.replace(/\/$/, '')}/${blobName}`;
     }
-  }
 
-  private async streamToBuffer(readableStream: any): Promise<Buffer> {
-    return new Promise((resolve, reject) => {
-      const chunks: Buffer[] = [];
-      readableStream.on('data', (data: Buffer) => {
-        chunks.push(data);
-      });
-      readableStream.on('end', () => {
-        resolve(Buffer.concat(chunks));
-      });
-      readableStream.on('error', reject);
-    });
+    if (this.isAzureConfigured()) {
+      return blobName;
+    }
+
+    const port = process.env.PORT ?? 4000;
+    const publicBase =
+      process.env.API_PUBLIC_URL?.replace(/\/$/, '') ||
+      `http://localhost:${port}`;
+    return `${publicBase}/api/files/${encodeURIComponent(blobName)}`;
   }
 }

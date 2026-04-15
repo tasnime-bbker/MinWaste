@@ -4,17 +4,15 @@
   grid-template-columns: 300px 1fr;
   gap: 1.5rem;
   align-items: start;
-  background: linear-gradient(180deg, #f8fafc 0%, #f9fafb 100%);
 }
 
 .filters-panel {
   background: #ffffff;
   border: 1px solid #e5e7eb;
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 1rem;
   position: sticky;
   top: 84px;
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
 
   .filters-header {
     display: flex;
@@ -30,17 +28,11 @@
 
     .reset-btn {
       border: 1px solid #d1d5db;
-      background: #ffffff;
+      background: white;
       color: #374151;
       padding: 0.35rem 0.75rem;
-      border-radius: 8px;
+      border-radius: 6px;
       cursor: pointer;
-      transition: all 0.2s ease;
-
-      &:hover {
-        border-color: #4ade80;
-        color: #166534;
-      }
     }
   }
 
@@ -74,11 +66,9 @@
       padding: 0.5rem 0.6rem;
       font-size: 0.9rem;
       outline: none;
-      background: #ffffff;
 
       &:focus {
         border-color: #4ade80;
-        box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.16);
       }
     }
 
@@ -103,16 +93,11 @@
       margin: 0;
       font-size: 1.4rem;
       color: #111827;
-      letter-spacing: -0.01em;
     }
 
     .results-count {
       color: #6b7280;
       font-size: 0.95rem;
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 999px;
-      padding: 0.22rem 0.62rem;
     }
   }
 
@@ -123,7 +108,7 @@
       width: 100%;
       border: 1px solid #d1d5db;
       border-radius: 10px;
-      padding: 0.68rem 0.85rem;
+      padding: 0.65rem 0.8rem;
       font-size: 0.92rem;
       color: #111827;
       background: #ffffff;
@@ -131,7 +116,7 @@
 
       &:focus {
         border-color: #4ade80;
-        box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.16);
+        box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.18);
       }
     }
   }
@@ -154,53 +139,43 @@
 
 .products-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 1rem;
 }
 
 .product-card {
   border: 1px solid #e5e7eb;
-  border-radius: 14px;
+  border-radius: 12px;
   overflow: hidden;
   background: #ffffff;
   cursor: pointer;
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 
   &:hover {
-    transform: translateY(-3px);
-    border-color: #bbf7d0;
-    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.12);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
   }
 
   .product-image {
     position: relative;
     height: 180px;
-    overflow: hidden;
-    background: linear-gradient(135deg, #ecfdf3, #f3f4f6);
 
     img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 0.35s ease;
     }
 
     .status-badge {
       position: absolute;
-      left: 0.65rem;
-      top: 0.65rem;
-      font-size: 0.74rem;
-      font-weight: 600;
+      left: 0.6rem;
+      top: 0.6rem;
+      font-size: 0.75rem;
       border-radius: 999px;
-      padding: 0.25rem 0.6rem;
+      padding: 0.2rem 0.55rem;
       background: #e5e7eb;
       color: #1f2937;
-      backdrop-filter: blur(4px);
 
-      &.status-active,
       &.status-pending {
         background: #dcfce7;
         color: #166534;
@@ -214,48 +189,20 @@
     }
   }
 
-  &:hover .product-image img {
-    transform: scale(1.04);
-  }
-
   .product-content {
-    padding: 0.88rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    min-height: 250px;
+    padding: 0.85rem;
 
     .product-category {
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       color: #6b7280;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 0.1rem;
+      margin-bottom: 0.3rem;
     }
 
     .product-title {
-      margin: 0;
+      margin: 0 0 0.35rem;
       font-size: 1rem;
-      font-weight: 700;
       color: #111827;
-      line-height: 1.35;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      min-height: 2.7em;
-    }
-
-    .product-description {
-      margin: 0;
-      color: #4b5563;
-      font-size: 0.84rem;
-      line-height: 1.42;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      min-height: 2.4em;
     }
 
     .seller-row {
@@ -266,6 +213,7 @@
       background: linear-gradient(135deg, #f0fdf4, #f9fafb);
       border-radius: 10px;
       padding: 0.45rem 0.5rem;
+      margin-bottom: 0.5rem;
 
       .seller-avatar {
         width: 30px;
@@ -297,6 +245,7 @@
           margin-top: 0.12rem;
           display: flex;
           align-items: center;
+          flex-wrap: wrap;
           gap: 0.25rem;
 
           .rating-value {
@@ -328,13 +277,9 @@
     }
 
     .product-location {
-      margin: 0;
-      font-size: 0.83rem;
+      margin: 0 0 0.75rem;
+      font-size: 0.85rem;
       color: #4b5563;
-      display: -webkit-box;
-      -webkit-line-clamp: 1;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
     }
 
     .product-footer {
@@ -342,23 +287,18 @@
       justify-content: space-between;
       align-items: center;
       gap: 0.5rem;
-      margin-top: auto;
-      border-top: 1px solid #f1f5f9;
-      padding-top: 0.65rem;
 
       .price-free {
         background: #dcfce7;
         color: #166534;
         border-radius: 999px;
-        padding: 0.22rem 0.62rem;
-        font-size: 0.78rem;
-        font-weight: 700;
+        padding: 0.2rem 0.55rem;
+        font-size: 0.8rem;
       }
 
       .price-info {
         display: flex;
         flex-direction: column;
-        line-height: 1.25;
 
         .price-amount {
           font-weight: 700;
@@ -368,13 +308,13 @@
 
         .price-type {
           color: #6b7280;
-          font-size: 0.74rem;
+          font-size: 0.75rem;
         }
       }
 
       .product-time {
         color: #6b7280;
-        font-size: 0.78rem;
+        font-size: 0.8rem;
         white-space: nowrap;
       }
     }
@@ -398,13 +338,5 @@
     padding-bottom: 84px;
     padding-left: 1rem;
     padding-right: 1rem;
-  }
-
-  .products-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .product-card .product-content {
-    min-height: auto;
   }
 }

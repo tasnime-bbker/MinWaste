@@ -19,7 +19,7 @@
 
 .post-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) 420px;
+  grid-template-columns: minmax(0, 0.85fr) 400px;
   gap: 1.2rem;
   align-items: start;
 }
@@ -78,15 +78,23 @@
   color: #1f2937;
 
   &.status-active,
-  &.status-pending {
+  &.status-pending,
+  &.status-published {
     background: #dcfce7;
     color: #14532d;
   }
 
   &.status-expired,
-  &.status-unavailable {
+  &.status-unavailable,
+  &.status-blocked,
+  &.status-draft {
     background: #fee2e2;
     color: #991b1b;
+  }
+
+  &.status-reserved {
+    background: #fef3c7;
+    color: #92400e;
   }
 }
 
@@ -231,9 +239,8 @@
   position: sticky;
   top: 84px;
   width: 100%;
-  max-width: 360px;
+  max-width: 380px;
   justify-self: center;
-  transform: translateX(100px);
 }
 
 .panel {
@@ -327,8 +334,15 @@
     background: linear-gradient(135deg, #22c55e, #16a34a);
     color: #ffffff;
 
-    &:hover {
+    &:hover:not(:disabled) {
       box-shadow: 0 8px 18px rgba(34, 197, 94, 0.28);
+    }
+
+    &:disabled {
+      background: #d1d5db;
+      color: #6b7280;
+      cursor: not-allowed;
+      opacity: 1;
     }
   }
 
@@ -528,7 +542,6 @@
 
   .post-aside {
     position: static;
-    transform: none;
   }
 
   .post-content {
@@ -547,4 +560,34 @@
       }
     }
   }
+}
+
+.success-panel {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  
+  h2 {
+    color: #15803d;
+    margin-bottom: 0.5rem;
+  }
+  
+  p {
+    color: #166534;
+    margin: 0;
+  }
+}
+
+.error-panel {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  
+  .error-message {
+    color: #b91c1c;
+    margin: 0;
+  }
+}
+
+.btn-order:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

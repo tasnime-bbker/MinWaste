@@ -1,16 +1,26 @@
-import { IsString, IsOptional, IsNumber, IsDateString, IsEnum, IsArray } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsNumber,
+  IsEnum,
+  IsArray,
+  IsDateString,
+} from 'class-validator';
 import { Type } from 'class-transformer';
-import { ItemStatus, PriceType } from '../../common/enums';
+import { price_type } from '@prisma/client';
 
 export class UpdateItemDto {
   @IsString()
-  title: string;
+  @IsOptional()
+  title?: string;
 
   @IsString()
-  description: string;
+  @IsOptional()
+  description?: string;
 
   @IsString()
-  category: string;
+  @IsOptional()
+  category?: string;
 
   @IsArray()
   @IsOptional()
@@ -18,28 +28,35 @@ export class UpdateItemDto {
 
   @Type(() => Number)
   @IsNumber()
-  locationLat: number;
+  @IsOptional()
+  locationLat?: number;
 
   @Type(() => Number)
   @IsNumber()
-  locationLng: number;
+  @IsOptional()
+  locationLng?: number;
 
   @IsString()
-  locationAddr: string;
+  @IsOptional()
+  locationAddr?: string;
 
-  @IsEnum(ItemStatus)
-  status: ItemStatus;
-
-  @Type(() => Number)
-  @IsNumber()
-  quantity: number;
-
-  @IsEnum(PriceType)
-  priceType: PriceType;
+  @IsString()
+  @IsOptional()
+  status?: string;
 
   @Type(() => Number)
   @IsNumber()
-  priceValue: number;
+  @IsOptional()
+  quantity?: number;
+
+  @IsEnum(price_type)
+  @IsOptional()
+  priceType?: price_type;
+
+  @Type(() => Number)
+  @IsNumber()
+  @IsOptional()
+  priceValue?: number;
 
   @IsDateString()
   @IsOptional()

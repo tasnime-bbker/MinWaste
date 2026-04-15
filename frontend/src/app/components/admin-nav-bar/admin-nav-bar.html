@@ -40,9 +40,9 @@
         
         @if (userMenuOpen()) {
           <div class="user-dropdown">
-            <a routerLink="/admin/profile" class="dropdown-item" (click)="userMenuOpen.set(false)">Profile</a>
-            <a routerLink="/admin/settings" class="dropdown-item" (click)="userMenuOpen.set(false)">Settings</a>
-            <a routerLink="/logout" class="dropdown-item logout" (click)="userMenuOpen.set(false)">Logout</a>
+            <a routerLink="/profile" class="dropdown-item" (click)="userMenuOpen.set(false)">Profile</a>
+            <a routerLink="/profile/edit" class="dropdown-item" (click)="userMenuOpen.set(false)">Settings</a>
+            <button type="button" class="dropdown-item dropdown-item--btn logout" (click)="logout()">Logout</button>
           </div>
         }
       </div>

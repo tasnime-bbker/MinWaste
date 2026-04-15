@@ -1,7 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { API_CONFIG } from './api.config';
+import { getApiConfig } from './api.config';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -15,15 +15,17 @@ export interface LeaderboardEntry {
   providedIn: 'root'
 })
 export class LeaderboardService {
-  private apiUrl = `${API_CONFIG.BASE_URL}/leaderboard`;
+  private readonly http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private apiUrl(): string {
+    return `${getApiConfig().BASE_URL}/leaderboard`;
+  }
 
   /**
    * Fetch the complete leaderboard from the backend
    */
   getLeaderboard(limit?: number): Observable<LeaderboardEntry[]> {
-    let url = this.apiUrl;
+    let url = this.apiUrl();
     if (limit) {
       url += `?limit=${limit}`;
     }
@@ -35,7 +37,7 @@ export class LeaderboardService {
    */
   getLeaderboardWithPagination(page: number = 1, pageSize: number = 10): Observable<{ data: LeaderboardEntry[], total: number }> {
     return this.http.get<{ data: LeaderboardEntry[], total: number }>(
-      `${this.apiUrl}?page=${page}&pageSize=${pageSize}`
+      `${this.apiUrl()}?page=${page}&pageSize=${pageSize}`
     );
   }
 
@@ -51,7 +53,7 @@ export class LeaderboardService {
    */
   getLeaderboardStats(): Observable<{ totalPoints: number, averagePoints: number, totalUsers: number }> {
     return this.http.get<{ totalPoints: number, averagePoints: number, totalUsers: number }>(
-      `${this.apiUrl}/stats`
+      `${this.apiUrl()}/stats`
     );
   }
 
@@ -59,6 +61,6 @@ export class LeaderboardService {
    * Get a specific user's leaderboard rank and position
    */
   getUserRank(userId: string): Observable<LeaderboardEntry> {
-    return this.http.get<LeaderboardEntry>(`${this.apiUrl}/user/${userId}`);
+    return this.http.get<LeaderboardEntry>(`${this.apiUrl()}/user/${userId}`);
   }
 }

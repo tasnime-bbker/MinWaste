@@ -1,9 +1,26 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { LoggerService } from './logger.service';
+import { Observable, throwError } from 'rxjs';
 import { AnnounceFormData } from '../models/models';
 import { ApiService } from './api.service';
+import { FirebaseAuthService } from '../core/auth/firebase-auth.service';
+
+export interface ItemOwnerPreview {
+  id: string;
+  displayName: string;
+  email?: string;
+  phone?: string;
+  trustScore?: number;
+  badges?: string[];
+}
+
+export interface OwnerReviewPreview {
+  id: string;
+  rating: number;
+  comment?: string;
+  createdAt: string;
+  reviewerName: string;
+}
 
 export interface ItemResponse {
   id: string;
@@ -15,13 +32,16 @@ export interface ItemResponse {
   locationAddr: string;
   expiresAt?: string;
   quantity: number;
+  quantityAvailable?: number;
   priceType: string;
   priceValue: number;
   status: string;
   ownerId: string;
-  ownerName?: string;
   createdAt: string;
   photos?: string[];
+  fraudScore?: number;
+  owner?: ItemOwnerPreview;
+  ownerReviews?: OwnerReviewPreview[];
 }
 
 export interface CreateItemDto {
@@ -47,10 +67,22 @@ export class ItemService {
   constructor(
     private http: HttpClient,
     private apiService: ApiService,
-    private logger: LoggerService
+    private firebaseAuth: FirebaseAuthService,
   ) {}
 
- 
+  /**
+   * PostgreSQL UUID (preferred, cached after profile load) or Firebase UID.
+   */
+  private ownerIdForApi(): string {
+    const stored = localStorage.getItem('userId')?.trim();
+    if (stored) return stored;
+    const uid = this.firebaseAuth.getCurrentUser()?.uid;
+    if (uid) return uid;
+    throw new Error(
+      'Log in to manage your announcements (or open the Profile page once).',
+    );
+  }
+
   createItem(formData: AnnounceFormData): Observable<ItemResponse> {
     // Map priceType from form format to backend format
     const priceTypeMap: { [key: string]: 'FREE' | 'UNIT' | 'BULK' } = {
@@ -62,8 +94,12 @@ export class ItemService {
     // Determine price value based on price type
     let priceValue = formData.priceType === 'free' ? 0 : (formData.price || 0);
 
-    // Get ownerId from localStorage (assuming user is logged in and userId is stored)
-    const ownerId = localStorage.getItem('userId') || 'user-1';
+    let ownerId: string;
+    try {
+      ownerId = this.ownerIdForApi();
+    } catch (e: any) {
+      return throwError(() => e);
+    }
 
     // Create FormData to send file and other data
     const httpFormData = new FormData();
@@ -90,8 +126,8 @@ export class ItemService {
     }
 
     const endpoint = this.apiService.getItemsEndpoint();
-    this.logger.debug('Sending POST request to: ' + endpoint);
-    this.logger.debug('FormData ready with photo file');
+    console.log('Sending POST request to:', endpoint);
+    console.log('FormData ready with photo file');
 
     return this.http.post<ItemResponse>(
       endpoint,
@@ -110,10 +146,15 @@ export class ItemService {
    * Get all announces created by the current user
    */
   getUserAnnounces(): Observable<ItemResponse[]> {
-    const ownerId = localStorage.getItem('userId') || 'user-1';
-    const endpoint = `${this.apiService.getItemsEndpoint()}/owner/${ownerId}`;
-    this.logger.debug('Fetching user announces from: ' + endpoint);
-    return this.http.get<ItemResponse[]>(endpoint);
+    let ownerId: string;
+    try {
+      ownerId = this.ownerIdForApi();
+    } catch (e: any) {
+      return throwError(() => e);
+    }
+    return this.http.get<ItemResponse[]>(
+      `${this.apiService.getItemsEndpoint()}/owner/${encodeURIComponent(ownerId)}`,
+    );
   }
 
 

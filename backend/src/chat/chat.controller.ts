@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ChatGateway } from './chat.gateway';
 import { ChatService } from './chat.service';
+import { OpenConversationDto } from './dto/open-conversation.dto';
+import { SendChatMessageDto } from './dto/send-chat-message.dto';
 
 @Controller('chat')
 export class ChatController {
@@ -12,7 +14,8 @@ export class ChatController {
   @Get('users')
   async getAvailableUsers(@Query('limit') limit?: string) {
     const parsedLimit = Number(limit);
-    const safeLimit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? parsedLimit : 20;
+    const safeLimit =
+      Number.isInteger(parsedLimit) && parsedLimit > 0 ? parsedLimit : 20;
     return this.chatService.getAvailableUsers(safeLimit);
   }
 
@@ -22,13 +25,10 @@ export class ChatController {
   }
 
   @Post('conversations/open')
-  async openConversation(
-    @Body('currentUserId') currentUserId: string,
-    @Body('otherUserId') otherUserId: string,
-  ) {
+  async openConversation(@Body() body: OpenConversationDto) {
     return this.chatService.openConversation({
-      currentUserId,
-      otherUserId,
+      currentUserId: body.currentUserId,
+      otherUserId: body.otherUserId,
     });
   }
 
@@ -41,12 +41,12 @@ export class ChatController {
   }
 
   @Post('messages')
-  async sendMessage(
-    @Body('conversationId') conversationId: string,
-    @Body('senderId') senderId: string,
-    @Body('text') text: string,
-  ) {
-    const message = await this.chatService.createMessage(conversationId, senderId, text);
+  async sendMessage(@Body() body: SendChatMessageDto) {
+    const message = await this.chatService.createMessage(
+      body.conversationId,
+      body.senderId,
+      body.text,
+    );
     this.chatGateway.emitPrivateMessage(message);
     return message;
   }

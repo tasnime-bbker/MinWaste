@@ -8,12 +8,7 @@ export interface ChatMessage {
 }
 
 export interface SendChatMessagePayload {
-  conversationId: string;
-  senderId: string;
-  text: string;
-}
-
-export interface OpenConversationPayload {
-  currentUserId: string;
-  otherUserId: string;
+  conversationId?: string;
+  senderId?: string;
+  text?: string;
 }

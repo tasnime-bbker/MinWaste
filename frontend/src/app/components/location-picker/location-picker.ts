@@ -2,8 +2,6 @@ import { Component, OnInit, Output, EventEmitter, ViewChild, ElementRef, OnDestr
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import { LoggerService } from '../../services/logger.service';
 
 interface LocationData {
   latitude: number;
@@ -40,8 +38,6 @@ export class LocationPickerComponent implements OnInit, OnDestroy, OnChanges {
   private readonly DEFAULT_LAT = 35.7462; // Tunisia center
   private readonly DEFAULT_LNG = 10.7589;
   private readonly ZOOM_LEVEL = 13;
-
-  constructor(private logger: LoggerService) {}
 
   ngOnInit(): void {
     // Initialize with input values if provided
@@ -106,7 +102,7 @@ export class LocationPickerComponent implements OnInit, OnDestroy, OnChanges {
 
       this.mapInitialized = true;
     } catch (error) {
-      this.logger.error('Error initializing map', error);
+      console.error('Error initializing map:', error);
     }
   }
 
@@ -157,7 +153,7 @@ export class LocationPickerComponent implements OnInit, OnDestroy, OnChanges {
         this.emitLocation();
       })
       .catch(error => {
-        this.logger.error('Geocoding error', error);
+        console.error('Geocoding error:', error);
         this.selectedLocation = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
         this.emitLocation();
       });
@@ -181,7 +177,7 @@ export class LocationPickerComponent implements OnInit, OnDestroy, OnChanges {
           this.isLoadingLocation = false;
         },
         (error) => {
-          this.logger.error('Geolocation error', error);
+          console.error('Geolocation error:', error);
           alert('Unable to access your location. Please enable location services or select manually.');
           this.isLoadingLocation = false;
         }
@@ -249,7 +245,7 @@ export class LocationPickerComponent implements OnInit, OnDestroy, OnChanges {
         this.isSearching = false;
       })
       .catch(error => {
-        this.logger.error('Search error', error);
+        console.error('Search error:', error);
         this.isSearching = false;
         this.searchResults = [];
       });

@@ -5,6 +5,49 @@
   padding-left: 2rem;
 }
 
+/** Bannière impossible à rater : beaucoup d'utilisateurs ne voient pas la page /dashboard */
+.home-dash-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 2px solid #34d399;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.2);
+}
+
+.home-dash-banner__text {
+  flex: 1 1 220px;
+  font-size: 0.95rem;
+  color: #064e3b;
+  line-height: 1.4;
+}
+
+.home-dash-banner__btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 1.35rem;
+  background: #059669;
+  color: #fff !important;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.35);
+  transition: transform 0.12s, background 0.12s;
+
+  &:hover {
+    background: #047857;
+    transform: translateY(-1px);
+  }
+}
+
 .banner-wrapper {
   width: calc(100% + 4rem);
   margin-left: -2rem;

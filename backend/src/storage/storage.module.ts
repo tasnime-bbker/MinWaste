@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AzureStorageService } from './azure-storage.service';
-import { StorageController } from './storage.controller';
+import { FilesController } from './files.controller';
 
 @Module({
-  controllers: [StorageController],
+  controllers: [FilesController],
   providers: [AzureStorageService],
   exports: [AzureStorageService],
 })

@@ -2,10 +2,7 @@ import { Component, Input, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ItemService, ItemResponse } from '../../services/item.service';
-import { API_CONFIG } from '../../services/api.config';
-import { AnnounceNavigationService } from '../../services/announce-navigation.service';
 import { SlugService } from '../../services/slug.service';
-import { LoggerService } from '../../services/logger.service';
 
 interface AnnonceData {
   id: string | number;
@@ -17,15 +14,15 @@ interface AnnonceData {
   priceType: string;
   priceAmount?: number;
   quantity: number;
+  quantityAvailable?: number;
   createdAt: string;
   expiresAt?: string;
   photos?: string[];
-  ownerId: string;
-  ownerName?: string;
 }
 
 @Component({
   selector: 'app-annonce-cards',
+  standalone: true,
   imports: [CommonModule],
   templateUrl: './annonce-cards.html',
   styleUrl: './annonce-cards.scss',
@@ -37,13 +34,13 @@ export class AnnonceCards implements OnInit {
   annonces = signal<AnnonceData[]>([]);
   isLoading = signal(false);
   error = signal<string | null>(null);
+  /** IDs dont l’URL photo est invalide / erreur de chargement → fallback logo */
+  private readonly brokenPhotoIds = signal(new Set<string>());
 
   constructor(
     private itemService: ItemService,
     private router: Router,
-    private announceNavigationService: AnnounceNavigationService,
     private slugService: SlugService,
-    private logger: LoggerService
   ) {}
 
   ngOnInit() {
@@ -54,41 +51,48 @@ export class AnnonceCards implements OnInit {
     this.isLoading.set(true);
     this.error.set(null);
 
-    this.logger.debug('Fetching items from REST API...');
+    console.log('📡 Fetching items from REST API...');
 
     this.itemService.getAllItems().subscribe({
       next: (data: ItemResponse[]) => {
-        this.logger.logApiResponse('Items loaded from backend', data);
+        console.log('✅ Items loaded:', data);
+        
+        // Get current user ID from localStorage
+        const currentUserId = localStorage.getItem('userId');
+        
+        // Filter out user's own items
         const mappedData: AnnonceData[] = data
-          .filter(item => item.status?.toUpperCase() !== 'HIDDEN')
-          .map(item => {
-            const photoUrl = item.photos && item.photos.length > 0 
-              ? `${API_CONFIG.BASE_URL}/storage/photos/${item.photos[0]}` 
-              : 'assets/placeholder.jpg';
-            this.logger.debug(`Photo for "${item.title}":`, photoUrl);
-            this.logger.debug(`Owner name for "${item.title}":`, item.ownerName);
-            return {
-              id: item.id,
-              title: item.title,
-              description: item.description,
-              category: item.category,
-              location: { addr: item.locationAddr },
-              status: item.status,
-              priceType: item.priceType,
-              priceAmount: item.priceValue,
-              quantity: item.quantity,
-              createdAt: item.createdAt,
-              expiresAt: item.expiresAt,
-              photos: item.photos && item.photos.length > 0 ? item.photos : undefined,
-              ownerId: item.ownerId,
-              ownerName: item.ownerName,
-            };
-          });
+          .filter(item => {
+            // Hide user's own items from the marketplace
+            if (currentUserId && item.ownerId === currentUserId) {
+              console.log('🔒 Hiding own item:', item.id, item.title);
+              return false;
+            }
+            return true;
+          })
+          .map((item) => ({
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            category: item.category,
+            location: { addr: item.locationAddr },
+            // API Prisma : enums en majuscules (FREE, PUBLISHED) — normaliser pour le template
+            status: String(item.status ?? '').toLowerCase(),
+            priceType: String(item.priceType ?? '').toLowerCase(),
+            priceAmount: item.priceValue,
+            quantity: item.quantity,
+            quantityAvailable: item.quantityAvailable,
+            createdAt: item.createdAt,
+            expiresAt: item.expiresAt,
+            photos: item.photos ?? [],
+          }));
         this.annonces.set(mappedData);
         this.isLoading.set(false);
       },
       error: (err: any) => {
-        this.logger.logApiError('Error loading items', err);
+        console.error('❌ Error loading items:', err);
+        console.error('Error message:', err.message);
+        console.error('Network error:', err.error);
         
         this.error.set(`Failed to load announcements: ${err.message || 'Unknown error'}`);
         this.isLoading.set(false);
@@ -96,21 +100,36 @@ export class AnnonceCards implements OnInit {
     });
   }
 
-  getPhotoUrl(photos: string[] | undefined): string {
-    if (!photos || photos.length === 0) {
-      return 'assets/placeholder.jpg';
+  getPhotoUrl(annonce: AnnonceData): string {
+    const id = String(annonce.id);
+    if (this.brokenPhotoIds().has(id)) {
+      return '/logo.svg';
     }
-    
-    const photoPath = photos[0];
-    
-    // If photo is already an asset path (e.g., 'assets/sandwish.jpg'), return as-is
-    if (photoPath.startsWith('assets/')) {
-      return photoPath;
+    const photos = annonce.photos;
+    if (!photos?.length) {
+      return '/logo.svg';
     }
-    
-    // Otherwise treat as blob name and construct storage URL
-    // Pattern: {API_BASE_URL}/storage/photos/{blobName}
-    return `${API_CONFIG.BASE_URL}/storage/photos/${photoPath}`;
+    const raw = String(photos[0] ?? '').trim();
+    if (!raw) {
+      return '/logo.svg';
+    }
+    // Évite d’afficher des URLs manifestement invalides (copier-coller d’erreur, etc.)
+    if (
+      raw.length > 2048 ||
+      /node_modules|react-dom|createFiber|localhost:\d{4}\/error/i.test(raw)
+    ) {
+      return '/logo.svg';
+    }
+    return raw;
+  }
+
+  onPhotoError(annonce: AnnonceData): void {
+    const id = String(annonce.id);
+    this.brokenPhotoIds.update((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
   }
 
   getStatusBadgeClass(status: string): string {
@@ -121,6 +140,9 @@ export class AnnonceCards implements OnInit {
     const labels: { [key: string]: string } = {
       'active': 'Available',
       'pending': 'Available',
+      'published': 'Available',
+      'reserved': 'Reserved',
+      'draft': 'Draft',
       'expired': 'Expired',
       'unavailable': 'Unavailable'
     };
@@ -150,6 +172,26 @@ export class AnnonceCards implements OnInit {
     return expiry < new Date();
   }
 
+  /**
+   * ✅ Check if item is available for reservation (mirrors backend logic)
+   * Used to determine if we show "Available" or "Out of Stock" in the card
+   */
+  isAvailableForReservation(annonce: AnnonceData): boolean {
+    // Check if expired
+    if (this.isExpired(annonce.expiresAt)) {
+      return false;
+    }
+
+    // Check if status is not reservable (DRAFT, BLOCKED, UNAVAILABLE)
+    const status = annonce.status.toLowerCase();
+    if (['draft', 'blocked', 'unavailable', 'expired'].includes(status)) {
+      return false;
+    }
+
+    // Primary check: quantity available
+    return (annonce.quantityAvailable ?? annonce.quantity) >= 1;
+  }
+
   getExpiryLabel(expiresAtDate?: string): string {
     if (!expiresAtDate) return '';
     const expiry = new Date(expiresAtDate);
@@ -176,30 +218,9 @@ export class AnnonceCards implements OnInit {
     return `${diffDays}d ago`;
   }
 
-  openAnnonce(id: string | number): void {
-    const selectedItem = this.annonces().find(item => item.id === id);
-    if (selectedItem) {
-      const itemResponse: ItemResponse = {
-        id: String(selectedItem.id),
-        title: selectedItem.title,
-        description: selectedItem.description || '',
-        category: selectedItem.category || '',
-        locationLat: 0,
-        locationLng: 0,
-        locationAddr: selectedItem.location?.addr || '',
-        expiresAt: selectedItem.expiresAt,
-        quantity: selectedItem.quantity,
-        priceType: selectedItem.priceType,
-        priceValue: selectedItem.priceAmount || 0,
-        status: selectedItem.status,
-        ownerId: selectedItem.ownerId,
-        ownerName: selectedItem.ownerName,
-        createdAt: selectedItem.createdAt,
-        photos: selectedItem.photos,
-      };
-      this.announceNavigationService.setSelectedItem(itemResponse);
-      const slug = this.slugService.generateSlug(selectedItem.title, String(selectedItem.id));
-      this.router.navigate(['/annonce', slug]);
-    }
+  openAnnonce(annonce: AnnonceData): void {
+    const id = String(annonce.id);
+    const segment = this.slugService.generateSlug(annonce.title || 'item', id);
+    this.router.navigate(['/annonce', segment]);
   }
 }

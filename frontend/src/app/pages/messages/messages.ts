@@ -7,6 +7,7 @@ import { ConversationSummary, MessageSocketService, PrivateMessage } from '../..
 
 @Component({
   selector: 'app-messages',
+  standalone: true,
   imports: [CommonModule, NavBar],
   templateUrl: './messages.html',
   styleUrl: './messages.scss',

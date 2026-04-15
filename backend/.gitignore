@@ -35,6 +35,9 @@ lerna-debug.log*
 !.vscode/launch.json
 !.vscode/extensions.json
 
+# Firebase Admin (ne jamais commiter)
+/secrets/
+
 # dotenv environment variable files
 .env
 .env.development.local
@@ -45,6 +48,9 @@ lerna-debug.log*
 # temp directory
 .temp
 .tmp
+
+# uploads locaux (sans Azure)
+/uploads
 
 # Runtime data
 pids

@@ -1,49 +1,71 @@
-import { IsString, IsOptional, IsNumber, IsDateString, IsEnum, IsArray } from 'class-validator';
-import { Type } from 'class-transformer';
-import { ItemStatus, PriceType } from '../../common/enums';
+import {
+  IsString,
+  IsOptional,
+  IsNumber,
+  IsEnum,
+  IsArray,
+  MinLength,
+} from 'class-validator';
+import { Transform } from 'class-transformer';
+import { price_type } from '@prisma/client';
+
+/** multipart envoie tout en string — normaliser avant class-validator */
+function toRequiredNumber(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : NaN;
+}
 
 export class CreateItemDto {
   @IsString()
+  @MinLength(1)
   ownerId: string;
 
   @IsString()
+  @MinLength(1)
   title: string;
 
   @IsString()
   description: string;
 
   @IsString()
+  @MinLength(1)
   category: string;
 
   @IsArray()
   @IsOptional()
   photos?: string[];
 
-  @Type(() => Number)
+  @Transform(({ value }) => toRequiredNumber(value))
   @IsNumber()
   locationLat: number;
 
-  @Type(() => Number)
+  @Transform(({ value }) => toRequiredNumber(value))
   @IsNumber()
   locationLng: number;
 
   @IsString()
+  @MinLength(1)
   locationAddr: string;
 
-  @IsEnum(ItemStatus)
-  status: ItemStatus;
+  @IsString()
+  status: string;
 
-  @Type(() => Number)
+  @Transform(({ value }) => toRequiredNumber(value))
   @IsNumber()
   quantity: number;
 
-  @IsEnum(PriceType)
-  priceType: PriceType;
+  @IsEnum(price_type)
+  priceType: price_type;
 
-  @Type(() => Number)
+  @Transform(({ value }) => toRequiredNumber(value))
   @IsNumber()
   priceValue: number;
 
+  @Transform(({ value }) =>
+    value === '' || value === null || value === undefined
+      ? undefined
+      : String(value),
+  )
   @IsString()
   @IsOptional()
   expiresAt?: string;

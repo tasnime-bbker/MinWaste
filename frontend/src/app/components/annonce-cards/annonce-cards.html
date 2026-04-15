@@ -5,13 +5,27 @@
     <div class="loading">Loading announcements...</div>
   } @else if (error()) {
     <div class="error">{{ error() }}</div>
+  } @else if (annonces().length === 0) {
+    <div class="empty-state">
+      <p class="empty-title">No announcements yet</p>
+      <p class="empty-hint">
+        The list is empty: either there are no items in the database, or the API did not return any.
+        Run the backend on <strong>http://localhost:4000</strong> and add items (e.g. via <strong>Sell</strong>),
+        or check the browser <strong>Network</strong> tab for <code>GET /api/items</code>.
+      </p>
+    </div>
   } @else {
     <div class="cards-scroll">
       @for (annonce of annonces(); track annonce.id) {
-        <div class="card" (click)="openAnnonce(annonce.id)">
+        <div class="card" (click)="openAnnonce(annonce)">
           <!-- Image -->
           <div class="card-image">
-            <img [src]="getPhotoUrl(annonce.photos)" [alt]="annonce.title">
+            <img
+              [src]="getPhotoUrl(annonce)"
+              (error)="onPhotoError(annonce)"
+              [alt]="annonce.title"
+              loading="lazy"
+            />
             <span class="status-badge" [ngClass]="'status-' + annonce.status.toLowerCase()">
               {{ getStatusLabel(annonce.status) }}
             </span>
@@ -38,10 +52,21 @@
               </div>
             }
 
+            <!-- Quantity Available -->
+            @if (isAvailableForReservation(annonce)) {
+              <div class="quantity-available">
+                ✅ Available: {{ annonce.quantityAvailable ?? annonce.quantity }}
+              </div>
+            } @else {
+              <div class="quantity-unavailable">
+                ❌ Out of Stock
+              </div>
+            }
+
             <!-- Footer with Price and Time -->
             <div class="card-footer">
               <div class="price-section">
-                @if (annonce.priceType.toLowerCase() === 'free') {
+                @if (annonce.priceType === 'free') {
                   <span class="badge-free">Free</span>
                 } @else {
                   <div class="price-info">
@@ -54,7 +79,7 @@
             </div>
 
             <!-- Action Button -->
-            <button class="view-btn" (click)="$event.stopPropagation(); openAnnonce(annonce.id)">View More</button>
+            <button class="view-btn" (click)="$event.stopPropagation(); openAnnonce(annonce)">View More</button>
           </div>
         </div>
       }

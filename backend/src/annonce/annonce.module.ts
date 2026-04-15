@@ -1,12 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AnnonceService } from './annonce.service';
-import { AnnonceController, AdminAnnonceController } from './annonce.controller';
 import { AnnonceResolver } from './annonce.resolver';
-import { PrismaModule } from '../../prisma/prisma.module';
+import { PrismaModule } from '../prisma/prisma.module';
+import { StorageModule } from '../storage/storage.module';
 
 @Module({
-  imports: [PrismaModule],
-  providers: [AnnonceService, AnnonceResolver],
-  controllers: [AnnonceController, AdminAnnonceController],
+  imports: [PrismaModule, StorageModule],
+  providers: [AnnonceResolver, AnnonceService],
 })
 export class AnnonceModule {}

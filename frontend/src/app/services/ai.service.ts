@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { LoggerService } from './logger.service';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, timeout } from 'rxjs/operators';
@@ -23,8 +22,7 @@ export class AiService {
 
   constructor(
     private http: HttpClient,
-    private apiService: ApiService,
-    private logger: LoggerService
+    private apiService: ApiService
   ) {}
 
   /**
@@ -75,7 +73,7 @@ export class AiService {
       }
     }
 
-    this.logger.error('AI Service error: ' + errorMessage);
+    console.error('AI Service error:', errorMessage);
     return throwError(() => new Error(errorMessage));
   }
 }

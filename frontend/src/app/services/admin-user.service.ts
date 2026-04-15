@@ -1,8 +1,20 @@
-import { Injectable } from '@angular/core';
-import { LoggerService } from './logger.service';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { signal, computed } from '@angular/core';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { getApiConfig } from './api.config';
+import { LoggerService } from './logger.service';
+
+function unwrapUserRows(res: unknown): User[] {
+  const raw = Array.isArray(res) ? res : (res as { data?: User[] })?.data ?? [];
+  return raw.map((u) => ({
+    ...u,
+    joinDate:
+      u.joinDate instanceof Date
+        ? u.joinDate
+        : new Date(u.joinDate as unknown as string),
+  }));
+}
 
 export interface User {
   id: string;
@@ -17,180 +29,74 @@ export interface User {
   deletedAt?: Date;
 }
 
-// Mock data
-const MOCK_USERS: User[] = [
-  {
-    id: '1',
-    name: 'Ahmed Hassan',
-    email: 'ahmed.hassan@example.com',
-    phone: '+1 234 567 8901',
-    joinDate: new Date('2026-03-22'),
-    status: 'active',
-    role: 'user',
-    announcements: 12,
-    points: 5420
-  },
-  {
-    id: '2',
-    name: 'Fatima Al-Rashid',
-    email: 'fatima.rashid@example.com',
-    phone: '+1 234 567 8902',
-    joinDate: new Date('2026-03-22'),
-    status: 'active',
-    role: 'user',
-    announcements: 8,
-    points: 4890
-  },
-  {
-    id: '3',
-    name: 'Karim Mohammed',
-    email: 'karim.mohammed@example.com',
-    phone: '+1 234 567 8903',
-    joinDate: new Date('2026-03-22'),
-    status: 'active',
-    role: 'user',
-    announcements: 15,
-    points: 4530
-  },
-  {
-    id: '4',
-    name: 'Amira Al-Noor',
-    email: 'amira.noor@example.com',
-    phone: '+1 234 567 8904',
-    joinDate: new Date('2026-03-22'),
-    status: 'suspended',
-    role: 'user',
-    announcements: 5,
-    points: 2340
-  },
-  {
-    id: '5',
-    name: 'Hassan Ibrahim',
-    email: 'hassan.ibrahim@example.com',
-    phone: '+1 234 567 8905',
-    joinDate: new Date('2026-03-22'),
-    status: 'active',
-    role: 'user',
-    announcements: 9,
-    points: 3950
-  },
-  {
-    id: '6',
-    name: 'Noor Al-Mansouri',
-    email: 'noor.mansouri@example.com',
-    phone: '+1 234 567 8906',
-    joinDate: new Date('2026-03-22'),
-    status: 'active',
-    role: 'user',
-    announcements: 11,
-    points: 4220
-  },
-  {
-    id: '7',
-    name: 'Samir Al-Farah',
-    email: 'samir.farah@example.com',
-    phone: '+1 234 567 8907',
-    joinDate: new Date('2026-03-22'),
-    status: 'suspended',
-    role: 'user',
-    announcements: 3,
-    points: 890
-  },
-  {
-    id: '8',
-    name: 'Layla Al-Zahrani',
-    email: 'layla.zahrani@example.com',
-    phone: '+1 234 567 8908',
-    joinDate: new Date('2026-03-22'),
-    status: 'active',
-    role: 'user',
-    announcements: 7,
-    points: 3120
-  },
-  {
-    id: '9',
-    name: 'Tarek Al-Suwaidi',
-    email: 'tarek.suwaidi@example.com',
-    phone: '+1 234 567 8909',
-    joinDate: new Date('2026-03-22'),
-    status: 'suspended',
-    role: 'user',
-    announcements: 6,
-    points: 2890
-  },
-  {
-    id: '10',
-    name: 'Yasmin Al-Khaleej',
-    email: 'yasmin.khaleej@example.com',
-    phone: '+1 234 567 8910',
-    joinDate: new Date('2026-03-22'),
-    status: 'active',
-    role: 'user',
-    announcements: 14,
-    points: 5120
-  }
-];
-
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AdminUserService {
-  private users = signal<User[]>(MOCK_USERS);
+  private readonly http = inject(HttpClient);
+  private readonly logger = inject(LoggerService);
+
+  private users = signal<User[]>([]);
   users$ = computed(() => this.users());
-  private API_URL = 'http://localhost:3000/api';
 
-  constructor(
-    private http: HttpClient,
-    private logger: LoggerService
-  ) {}
+  private apiBase(): string {
+    return getApiConfig().BASE_URL;
+  }
 
-  // Load all users
   loadUsers(): void {
     this.getAllUsers().subscribe({
       next: (data) => this.users.set(data),
-      error: (err) => this.logger.logApiError('Error loading users', err)
+      error: (err) => this.logger.logApiError('Error loading users', err),
     });
   }
 
-  // Get all users
   getAllUsers(): Observable<User[]> {
-    return this.http.get<User[]>(`${this.API_URL}/users`);
+    return this.http
+      .get<unknown>(`${this.apiBase()}/users`, {
+        params: { pageSize: '200' },
+      })
+      .pipe(map(unwrapUserRows));
   }
 
-  // Get single user
   getUser(id: string): Observable<User> {
-    return this.http.get<User>(`${this.API_URL}/users/${id}`);
+    return this.http.get<User>(`${this.apiBase()}/users/${id}`);
   }
 
-  // Suspend user account
-  suspendUser(id: string): Observable<any> {
-    return this.http.put<any>(`${this.API_URL}/users/${id}/suspend`, {});
+  suspendUser(id: string): Observable<unknown> {
+    return this.http.put(`${this.apiBase()}/users/${id}/suspend`, {});
   }
 
-  // Unsuspend user account
-  unsuspendUser(id: string): Observable<any> {
-    return this.http.put<any>(`${this.API_URL}/users/${id}/unsuspend`, {});
+  unsuspendUser(id: string): Observable<unknown> {
+    return this.http.put(`${this.apiBase()}/users/${id}/unsuspend`, {});
   }
 
-  // Soft delete user account
-  deleteUser(id: string): Observable<any> {
-    return this.http.delete<any>(`${this.API_URL}/users/${id}`);
+  deleteUser(id: string): Observable<unknown> {
+    return this.http.delete(`${this.apiBase()}/users/${id}`);
   }
 
-  // Get user activity history
-  getUserActivity(id: string): Observable<any[]> {
-    return this.http.get<any[]>(`${this.API_URL}/users/${id}/activity`);
+  getUserActivity(id: string): Observable<unknown[]> {
+    return this.http.get<unknown[]>(`${this.apiBase()}/users/${id}/activity`);
   }
 
-  // Search users
   searchUsers(query: string): Observable<User[]> {
-    return this.http.get<User[]>(`${this.API_URL}/users`, { params: { search: query } });
+    return this.http
+      .get<unknown>(`${this.apiBase()}/users`, {
+        params: { search: query, pageSize: '200' },
+      })
+      .pipe(map(unwrapUserRows));
   }
 
-  // Get users statistics
-  getUsersStats(): Observable<any> {
-    return this.http.get<any>(`${this.API_URL}/users/statistics`);
+  getUsersStats(): Observable<{
+    total: number;
+    active: number;
+    suspended: number;
+    announcements: number;
+  }> {
+    return this.http.get<{
+      total: number;
+      active: number;
+      suspended: number;
+      announcements: number;
+    }>(`${this.apiBase()}/users/statistics`);
   }
 }
-
-

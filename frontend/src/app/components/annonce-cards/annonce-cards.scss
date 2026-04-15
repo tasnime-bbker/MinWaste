@@ -148,7 +148,6 @@
     background: #3b82f6;
   }
 
-  &.status-active,
   &.status-pending {
     background: #3b82f6;
   }
@@ -252,6 +251,26 @@
     background: #fee2e2;
     color: #991b1b;
   }
+}
+
+.quantity-available {
+  padding: 0.5rem 0.8rem;
+  background: #d1fae5;
+  color: #065f46;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.quantity-unavailable {
+  padding: 0.5rem 0.8rem;
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
 }
 
 
@@ -378,5 +397,34 @@
 
   .card-description {
     display: none;
+  }
+}
+
+.empty-state {
+  margin: 1rem 2rem 2rem;
+  padding: 1.5rem 1.25rem;
+  background: #fff;
+  border: 1px dashed #d1d5db;
+  border-radius: 12px;
+  color: #4b5563;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  max-width: 42rem;
+
+  .empty-title {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .empty-hint {
+    margin: 0;
+  }
+
+  code {
+    font-size: 0.85em;
+    background: #f3f4f6;
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
   }
 }

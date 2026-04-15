@@ -132,7 +132,6 @@ export class AdminEcologyService {
   private metrics = signal<EcologyMetric[]>(MOCK_ECOLOGY_METRICS);
   private monthlyData = signal<IntervalData[]>(MOCK_MONTHLY_DATA);
   private reports = signal<EcologyReport[]>([]);
-  private API_URL = 'http://localhost:3000/api';
 
   constructor(private http: HttpClient) {}
 

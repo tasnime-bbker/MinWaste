@@ -17,6 +17,95 @@
   text-align: center;
 }
 
+.leaderboard-status,
+.leaderboard-empty {
+  text-align: center;
+  color: #6b7280;
+  font-size: 0.9rem;
+  margin: 0 0 1rem;
+}
+
+.leaderboard-error {
+  background: #fef2f2;
+  color: #991b1b;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+
+  .leaderboard-hint {
+    margin: 0.5rem 0 0;
+    color: #6b7280;
+    font-size: 0.8rem;
+    code {
+      font-size: 0.75rem;
+    }
+  }
+}
+
+.leaderboard-you {
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.12) 0%, #fff 100%);
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.25rem;
+}
+
+.leaderboard-you-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.you-label {
+  font-weight: 700;
+  color: #15803d;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.you-rank {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #166534;
+}
+
+.leaderboard-you-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: #374151;
+  margin-bottom: 0.65rem;
+}
+
+.you-badge {
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+
+.leaderboard-dash-link {
+  display: inline-block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #15803d;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(21, 128, 61, 0.35);
+
+  &:hover {
+    color: #166534;
+    border-bottom-color: #166534;
+  }
+}
+
 .leaderboard-title {
   font-size: 1.75rem;
   font-weight: 700;
@@ -157,6 +246,18 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  .avatar-initial {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #4ade80, #16a34a);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1rem;
   }
 
   .current-user & {

@@ -10,6 +10,7 @@ import { SlugService } from '../../services/slug.service';
 
 @Component({
   selector: 'app-map-page',
+  standalone: true,
   imports: [CommonModule, NavBar],
   templateUrl: './map.html',
   styleUrl: './map.scss',
@@ -27,7 +28,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
   constructor(
     private readonly annonceDataService: AnnonceDataService,
     private readonly router: Router,
-    private readonly slugService: SlugService
+    private readonly slugService: SlugService,
   ) {}
 
   ngOnInit(): void {
@@ -35,8 +36,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.initMap();
-    this.refreshMapLayers();
+    // Don't initialize map here - it will be initialized when data is loaded
   }
 
   ngOnDestroy(): void {
@@ -58,7 +58,12 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
         );
 
         this.isLoading = false;
-        this.refreshMapLayers();
+        
+        // Initialize map only after data is loaded and DOM is updated
+        setTimeout(() => {
+          this.initMap();
+          this.refreshMapLayers();
+        }, 0);
       },
       error: (err: unknown) => {
         const message = err instanceof Error ? err.message : 'Unknown error';
@@ -70,6 +75,13 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
 
   initMap(): void {
     if (this.map) {
+      return;
+    }
+
+    // Verify that container exists before initializing
+    const container = document.getElementById('annonces-map');
+    if (!container) {
+      console.warn('Map container not found, skipping initialization');
       return;
     }
 
@@ -108,7 +120,9 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     this.annoncesWithLocation.forEach((annonce) => {
       const lat = annonce.location!.lat;
       const lng = annonce.location!.lng;
-      const weight = annonce.status.toLowerCase() === 'active' ? 1 : 0.45;
+      const st = annonce.status.toLowerCase();
+      const weight =
+        st === 'pending' || st === 'published' || st === 'reserved' ? 1 : 0.45;
 
       heatPoints.push([lat, lng, weight]);
 
@@ -139,8 +153,11 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
         }
 
         button.addEventListener('click', () => {
-          const slug = this.slugService.generateSlug(annonce.title, annonce.id);
-          this.router.navigate(['/annonce', slug]);
+          const segment = this.slugService.generateSlug(
+            annonce.title || 'item',
+            annonce.id,
+          );
+          this.router.navigate(['/annonce', segment]);
         });
       });
 
@@ -171,24 +188,15 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   getPhotoUrl(photos: string[]): string {
-    if (!photos || photos.length === 0) {
-      return 'assets/placeholder.jpg';
-    }
-    
-    const photoPath = photos[0];
-    
-    // If photo is already an asset path, return as-is
-    if (photoPath.startsWith('assets/')) {
-      return photoPath;
-    }
-    
-    // Otherwise treat as blob name and construct storage URL
-    return `${(window as any).__API_BASE_URL__ || 'http://localhost:3000/api'}/storage/photos/${photoPath}`;
+    return photos.length > 0 ? photos[0] : 'assets/placeholder.jpg';
   }
 
   getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
-      active: 'Available',
+      pending: 'Available',
+      published: 'Available',
+      reserved: 'Reserved',
+      draft: 'Draft',
       expired: 'Expired',
       unavailable: 'Unavailable',
     };
@@ -213,7 +221,7 @@ export class MapPage implements OnInit, AfterViewInit, OnDestroy {
     const price = this.escapeHtml(
       annonce.priceType.toLowerCase() === 'free'
         ? 'Free'
-        : `${annonce.priceValue ?? 0} DT · ${this.getPriceLabel(annonce.priceType)}`
+        : `${annonce.priceAmount ?? 0} DT · ${this.getPriceLabel(annonce.priceType)}`
     );
     const imageUrl = this.escapeHtml(this.getPhotoUrl(annonce.photos));
 

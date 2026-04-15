@@ -1,18 +1,11 @@
 .announce-history-container {
   min-height: 100vh;
   background: linear-gradient(135deg, #f5f9f7 0%, #e8f0ed 50%, #dfe8e5 100%);
-  padding: clamp(1rem, 3vw, 2rem) clamp(0.5rem, 2vw, 1rem);
+  /* fixed app-nav-bar (~70px) + page padding */
+  padding: calc(70px + clamp(1rem, 3vw, 2rem)) clamp(0.5rem, 2vw, 1rem)
+    clamp(1rem, 3vw, 2rem);
   position: relative;
   overflow-x: hidden;
-  margin-top: 70px;
-  padding-bottom: 100px;
-}
-
-@media (max-width: 768px) {
-  .announce-history-container {
-    margin-top: 0;
-    padding-bottom: 150px;
-  }
 }
 
 .announce-history-container::before {

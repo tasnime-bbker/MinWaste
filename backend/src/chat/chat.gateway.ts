@@ -14,7 +14,8 @@ import type { SendChatMessagePayload } from './chat.types';
 @WebSocketGateway({
   namespace: '/messages',
   cors: {
-    origin: 'http://localhost:4200',
+    origin: true,
+    credentials: true,
     methods: ['GET', 'POST'],
   },
 })
@@ -27,8 +28,14 @@ export class ChatGateway {
   constructor(private readonly chatService: ChatService) {}
 
   handleConnection(client: Socket): void {
-    const rawUserId = client.handshake.auth?.['userId'] ?? client.handshake.query?.['userId'];
-    const userId = typeof rawUserId === 'string' ? rawUserId : Array.isArray(rawUserId) ? rawUserId[0] : undefined;
+    const rawUserId =
+      client.handshake.auth?.['userId'] ?? client.handshake.query?.['userId'];
+    const userId =
+      typeof rawUserId === 'string'
+        ? rawUserId
+        : Array.isArray(rawUserId)
+          ? rawUserId[0]
+          : undefined;
 
     if (userId) {
       client.join(this.getUserRoom(userId));
@@ -37,23 +44,28 @@ export class ChatGateway {
   }
 
   @SubscribeMessage('chat.join')
-  handleJoin(@ConnectedSocket() client: Socket, @MessageBody() payload: { userId?: string }): void {
+  handleJoin(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: { userId?: string },
+  ): void {
     const userId = payload?.userId?.trim();
-
-    if (!userId) {
-      return;
-    }
-
+    if (!userId) return;
     client.join(this.getUserRoom(userId));
   }
 
   @SubscribeMessage('chat.send')
-  async handleSendMessage(@MessageBody() payload: SendChatMessagePayload): Promise<ChatMessage | null> {
+  async handleSendMessage(
+    @MessageBody() payload: SendChatMessagePayload,
+  ): Promise<ChatMessage | null> {
     if (!payload?.conversationId || !payload?.senderId || !payload?.text) {
       return null;
     }
 
-    const message = await this.chatService.createMessage(payload.conversationId, payload.senderId, payload.text);
+    const message = await this.chatService.createMessage(
+      payload.conversationId,
+      payload.senderId,
+      payload.text,
+    );
     this.emitPrivateMessage(message);
     return message;
   }

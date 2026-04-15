@@ -1,6 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { getApiConfig } from './api.config';
 
 export interface Announcement {
   id: string;
@@ -25,32 +26,34 @@ export interface Announcement {
   providedIn: 'root'
 })
 export class AdminAnnouncementsService {
-  private API_URL = 'http://localhost:3000/api';
+  private readonly http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
+  private apiUrl(): string {
+    return getApiConfig().BASE_URL;
+  }
 
   // Get all announcements (including HIDDEN for admin panel)
   getAllAnnouncements(): Observable<Announcement[]> {
-    return this.http.get<Announcement[]>(`${this.API_URL}/announcements?includeHidden=true`);
+    return this.http.get<Announcement[]>(`${this.apiUrl()}/announcements?includeHidden=true`);
   }
 
   // Get single announcement
   getAnnouncement(id: string): Observable<Announcement> {
-    return this.http.get<Announcement>(`${this.API_URL}/announcements/${id}`);
+    return this.http.get<Announcement>(`${this.apiUrl()}/announcements/${id}`);
   }
 
   // Delete announcement
   deleteAnnouncement(id: string): Observable<any> {
-    return this.http.delete<any>(`${this.API_URL}/announcements/${id}`);
+    return this.http.delete<any>(`${this.apiUrl()}/announcements/${id}`);
   }
 
   // Update announcement status
   updateAnnouncementStatus(id: string, status: 'ACTIVE' | 'HIDDEN' | 'EXPIRED' | 'UNAVAILABLE'): Observable<any> {
-    return this.http.put<any>(`${this.API_URL}/announcements/${id}/status`, { status });
+    return this.http.put<any>(`${this.apiUrl()}/announcements/${id}/status`, { status });
   }
 
   // Get announcements statistics
   getAnnouncementsStats(): Observable<any> {
-    return this.http.get<any>(`${this.API_URL}/announcements/statistics`);
+    return this.http.get<any>(`${this.apiUrl()}/announcements/statistics`);
   }
 }

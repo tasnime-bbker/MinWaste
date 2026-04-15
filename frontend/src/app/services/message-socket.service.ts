@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { io, Socket } from 'socket.io-client';
+import { getHttpOriginFromApiBase } from './api.config';
 
 export interface PrivateMessage {
   id: string;
@@ -41,9 +42,16 @@ export interface ChatUserSummary {
 export class MessageSocketService {
   private readonly http = inject(HttpClient);
   private readonly socket: Socket;
-  private readonly apiBase = 'http://localhost:3000/chat';
-  private readonly storageKey = 'minwaste_user_id';
-  private readonly usersEndpoint = `${this.apiBase}/users`;
+  /** Same key as login/profile (`users.id` UUID). */
+  private readonly storageKey = 'userId';
+
+  private chatHttpBase(): string {
+    return `${getHttpOriginFromApiBase()}/chat`;
+  }
+
+  private socketOrigin(): string {
+    return `${getHttpOriginFromApiBase()}/messages`;
+  }
 
   readonly currentUserId = signal(this.resolveCurrentUserId());
   readonly conversations = signal<ConversationSummary[]>([]);
@@ -63,7 +71,7 @@ export class MessageSocketService {
   );
 
   constructor() {
-    this.socket = io('http://localhost:3000/messages', {
+    this.socket = io(this.socketOrigin(), {
       transports: ['websocket'],
       autoConnect: false,
       auth: {
@@ -130,7 +138,7 @@ export class MessageSocketService {
   }
 
   async loadConversations(): Promise<void> {
-    await this.ensureValidCurrentUserId();
+    this.assertLoggedInUserId();
 
     this.loadingConversations.set(true);
 
@@ -138,7 +146,7 @@ export class MessageSocketService {
       const userId = this.currentUserId();
       const params = new HttpParams().set('userId', userId);
       const conversations = await firstValueFrom(
-        this.http.get<ConversationSummary[]>(`${this.apiBase}/conversations`, { params }),
+        this.http.get<ConversationSummary[]>(`${this.chatHttpBase()}/conversations`, { params }),
       );
       this.conversations.set(conversations ?? []);
     } finally {
@@ -159,7 +167,7 @@ export class MessageSocketService {
     };
 
     const openedConversation = await firstValueFrom(
-      this.http.post<ConversationSummary>(`${this.apiBase}/conversations/open`, payload),
+      this.http.post<ConversationSummary>(`${this.chatHttpBase()}/conversations/open`, payload),
     );
 
     this.conversations.update((currentConversations) => {
@@ -182,7 +190,7 @@ export class MessageSocketService {
         .set('userId', this.currentUserId());
 
       const conversationMessages = await firstValueFrom(
-        this.http.get<PrivateMessage[]>(`${this.apiBase}/messages`, { params }),
+        this.http.get<PrivateMessage[]>(`${this.chatHttpBase()}/messages`, { params }),
       );
 
       this.messages.set(conversationMessages ?? []);
@@ -204,38 +212,72 @@ export class MessageSocketService {
       return;
     }
 
-    await firstValueFrom(
-      this.http.post<PrivateMessage>(`${this.apiBase}/messages`, {
+    const created = await firstValueFrom(
+      this.http.post<PrivateMessage>(`${this.chatHttpBase()}/messages`, {
         conversationId,
         senderId: this.currentUserId(),
         text: normalizedText,
       }),
     );
+
+    if (created?.id && this.selectedConversationId() === created.conversationId) {
+      this.messages.update((currentMessages) => {
+        if (currentMessages.some((m) => m.id === created.id)) {
+          return currentMessages;
+        }
+        return [...currentMessages, created];
+      });
+      this.conversations.update((currentConversations) =>
+        currentConversations
+          .map((conversation) => {
+            if (conversation.id !== created.conversationId) {
+              return conversation;
+            }
+            return {
+              ...conversation,
+              updatedAt: created.createdAt,
+              lastMessage: {
+                id: created.id,
+                text: created.text,
+                createdAt: created.createdAt,
+                senderId: created.senderId,
+                senderName: 'You',
+              },
+            };
+          })
+          .sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt)),
+      );
+    }
+  }
+
+  /**
+   * Connects Socket.IO when `userId` is in storage so incoming messages update the nav badge
+   * without visiting /messages first.
+   */
+  ensureSocketConnected(): void {
+    const id = this.resolveCurrentUserId();
+    if (!id) {
+      return;
+    }
+    this.currentUserId.set(id);
+    this.socket.auth = { userId: id };
+    if (!this.socket.connected) {
+      this.socket.connect();
+    }
   }
 
   private resolveCurrentUserId(): string {
     return localStorage.getItem(this.storageKey)?.trim() ?? '';
   }
 
-  private async ensureValidCurrentUserId(): Promise<void> {
-    const users = await firstValueFrom(
-      this.http.get<ChatUserSummary[]>(this.usersEndpoint, {
-        params: new HttpParams().set('limit', '50'),
-      }),
-    );
-
-    if (!users?.length) {
-      throw new Error('No active users available for messaging.');
+  private assertLoggedInUserId(): void {
+    const id = this.resolveCurrentUserId();
+    if (!id) {
+      throw new Error(
+        'Connectez-vous et ouvrez la page Profil une fois pour enregistrer votre identifiant (messagerie).',
+      );
     }
-
-    const currentId = this.currentUserId();
-    const hasCurrentUser = users.some((user) => user.id === currentId);
-    const chosenUserId = hasCurrentUser ? currentId : users[0].id;
-
-    if (chosenUserId !== currentId) {
-      this.currentUserId.set(chosenUserId);
-      localStorage.setItem(this.storageKey, chosenUserId);
-    }
+    this.currentUserId.set(id);
   }
 
   setCurrentUserId(userId: string): void {
@@ -261,7 +303,7 @@ export class MessageSocketService {
   }
 
   async initialize(): Promise<void> {
-    await this.ensureValidCurrentUserId();
+    this.assertLoggedInUserId();
 
     this.socket.auth = {
       userId: this.currentUserId(),

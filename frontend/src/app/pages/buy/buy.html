@@ -110,7 +110,7 @@
     } @else {
       <div class="products-grid">
         @for (annonce of filteredAnnonces; track annonce.id) {
-          <article class="product-card" (click)="openAnnonce(annonce.id, annonce.title)">
+          <article class="product-card" (click)="openAnnonce(annonce)">
             <div class="product-image">
               <img [src]="getPhotoUrl(annonce.photos)" [alt]="annonce.title" />
               <span class="status-badge" [ngClass]="'status-' + getEffectiveStatus(annonce)">
@@ -122,22 +122,18 @@
               <div class="product-category">{{ annonce.category }}</div>
               <h3 class="product-title">{{ annonce.title }}</h3>
 
-              @if (annonce.description) {
-                <p class="product-description">{{ annonce.description }}</p>
-              }
-
               <div class="seller-row">
                 <div class="seller-avatar">{{ getSellerInitial(annonce.owner?.displayName) }}</div>
                 <div class="seller-meta">
                   <p class="seller-name">{{ annonce.owner?.displayName || ('Owner #' + annonce.ownerId) }}</p>
                   <div class="seller-rating">
-                    <span class="rating-value">{{ getSellerRating(annonce.owner?.fraudScore) }}</span>
-                    <span class="rating-stars">
-                      @for (star of getStarIcons(annonce.owner?.fraudScore); track $index) {
+                    <span class="rating-value">{{ getSellerTrustFormatted(annonce.owner?.trustScore) }}/5</span>
+                    <span class="rating-stars" aria-hidden="true">
+                      @for (star of getSellerTrustStarIcons(annonce.owner?.trustScore); track $index) {
                         <span [class.filled]="star !== '☆'">{{ star }}</span>
                       }
                     </span>
-                    <span class="rating-count">(risk-based)</span>
+                    <span class="rating-count">(trust)</span>
                   </div>
                 </div>
               </div>
@@ -147,11 +143,11 @@
               }
 
               <div class="product-footer">
-                @if (annonce.priceType.toLowerCase() === 'free') {
+                @if (annonce.priceType === 'free') {
                   <span class="price-free">Free</span>
                 } @else {
                   <div class="price-info">
-                    <span class="price-amount">{{ annonce.priceValue | number: '1.2-2' }} DT</span>
+                    <span class="price-amount">{{ annonce.priceAmount | number: '1.2-2' }} DT</span>
                     <span class="price-type">{{ getPriceLabel(annonce.priceType) }}</span>
                   </div>
                 }

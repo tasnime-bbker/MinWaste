@@ -1,17 +1,16 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
 import {
   AnnounceFormComponent
 } from '../../components/announce-form/announce-form';
 import { AnnounceFormData } from '../../models/models';
 import { ItemService } from '../../services/item.service';
-import { LoggerService } from '../../services/logger.service';
+import { NavBar } from '../../components/nav-bar/nav-bar';
 
 @Component({
   selector: 'app-create-announce',
   standalone: true,
-  imports: [CommonModule, AnnounceFormComponent],
+  imports: [CommonModule, AnnounceFormComponent, NavBar],
   templateUrl: './create-announce.html',
   styleUrl: './create-announce.css',
 })
@@ -20,14 +19,10 @@ export class CreateAnnouncePage {
   errorMessage: string | null = null;
   isLoading = false;
 
-  constructor(
-    private itemService: ItemService,
-    private router: Router,
-    private logger: LoggerService
-  ) {}
+  constructor(private itemService: ItemService) {}
 
   onFormSubmit(formData: AnnounceFormData): void {
-    this.logger.debug('Creating announcement from form data');
+    console.log('Announce Form Data:', formData);
     this.isLoading = true;
     this.successMessage = null;
     this.errorMessage = null;
@@ -43,19 +38,25 @@ export class CreateAnnouncePage {
           this.successMessage = null;
         }, 5000);
 
-        this.logger.info('Item created successfully');
+        console.log('Item created:', response);
       },
-      error: (error) => {
+      error: (error: any) => {
         this.isLoading = false;
-        this.logger.error('Error creating item', error);
+        console.error('Error creating item:', error);
 
-        // Extract error message from backend response if available
-        if (error.error && error.error.message) {
-          this.errorMessage = error.error.message;
-        } else if (error.statusText) {
+        const body = error?.error;
+        const msg = body?.message;
+        if (Array.isArray(msg)) {
+          this.errorMessage = msg.join(' • ');
+        } else if (typeof msg === 'string') {
+          this.errorMessage = msg;
+        } else if (error?.message) {
+          this.errorMessage = error.message;
+        } else if (error?.statusText) {
           this.errorMessage = `Error: ${error.statusText}`;
         } else {
-          this.errorMessage = 'An error occurred while creating the announcement. Please try again.';
+          this.errorMessage =
+            'An error occurred while creating the announcement. Please try again.';
         }
         this.successMessage = null;
       }
