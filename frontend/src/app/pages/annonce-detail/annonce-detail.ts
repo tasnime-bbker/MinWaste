@@ -114,11 +114,29 @@ export class AnnonceDetail implements OnInit, OnDestroy {
         next: (annonces) => {
           const resolvedId = this.slugService.extractIdFromSlug(slug, annonces);
           if (!resolvedId) {
-            this.ngZone.run(() => {
-              this.isLoading = false;
-              this.error = 'Annonce introuvable (lien slug).';
-              this.annonce = null;
-              this.cdr.markForCheck();
+            // Fallback: resolve slug against REST items list if GraphQL cache/list is stale/empty.
+            this.itemService.getAllItems().pipe(take(1)).subscribe({
+              next: (items) => {
+                const fallbackId = this.slugService.extractIdFromSlug(slug, items);
+                if (fallbackId) {
+                  this.loadAnnonce(fallbackId);
+                  return;
+                }
+                this.ngZone.run(() => {
+                  this.isLoading = false;
+                  this.error = 'Annonce introuvable (lien slug).';
+                  this.annonce = null;
+                  this.cdr.markForCheck();
+                });
+              },
+              error: () => {
+                this.ngZone.run(() => {
+                  this.isLoading = false;
+                  this.error = 'Annonce introuvable (lien slug).';
+                  this.annonce = null;
+                  this.cdr.markForCheck();
+                });
+              },
             });
             return;
           }

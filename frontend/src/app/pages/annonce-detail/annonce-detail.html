@@ -138,26 +138,6 @@
               }
             </div>
           }
-
-          <div class="seller-comments">
-            <p class="seller-comments-title">Seller reviews</p>
-            @if (annonce.ownerReviews && annonce.ownerReviews.length > 0) {
-              <ul class="seller-comments-list">
-                @for (review of annonce.ownerReviews; track review.id) {
-                  <li>
-                    <strong>{{ review.reviewerName }}</strong>
-                    <span>{{ getReviewStars(review.rating) }}</span>
-                    @if (review.comment) {
-                      <p>{{ review.comment }}</p>
-                    }
-                    <small>{{ review.createdAt | date: 'short' }}</small>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="seller-comments-empty">No reviews yet.</p>
-            }
-          </div>
         </section>
       </aside>
     </article>

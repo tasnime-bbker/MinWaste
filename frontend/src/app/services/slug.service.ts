@@ -17,12 +17,35 @@ export class SlugService {
    * This is needed because we can't reverse the hash
    */
   extractIdFromSlug(slug: string, annonces: any[]): string | null {
+    const normalizedSlug = String(slug ?? '').trim();
+    if (!normalizedSlug) return null;
+
+    const hashSuffix = this.getHashSuffix(normalizedSlug);
+
     for (const annonce of annonces) {
-      if (this.generateSlug(annonce.title, annonce.id) === slug) {
-        return annonce.id;
+      const annonceId = String(annonce?.id ?? '');
+      const annonceTitle = String(annonce?.title ?? '');
+      if (!annonceId) continue;
+
+      // Preferred path: exact slug match (title + hash)
+      if (this.generateSlug(annonceTitle, annonceId) === normalizedSlug) {
+        return annonceId;
+      }
+
+      // Fallback path: title may have changed, keep matching by hashed id only
+      if (hashSuffix && this.simpleHash(annonceId) === hashSuffix) {
+        return annonceId;
       }
     }
     return null;
+  }
+
+  private getHashSuffix(slug: string): string | null {
+    const trimmed = slug.trim();
+    if (!trimmed) return null;
+    const parts = trimmed.split('-').filter(Boolean);
+    if (parts.length === 0) return null;
+    return parts[parts.length - 1] || null;
   }
 
   /**
