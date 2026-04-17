@@ -52,7 +52,7 @@ export class UsersService {
     console.log(`[UsersService] Firebase email reçu: ${email}`);
 
     // 1. Chercher d'abord par firebase_uid (méthode principale)
-    let user = await this.prisma.user.findUnique({
+    let user = await this.prisma.users.findUnique({
       where: { firebase_uid: firebaseUid },
       select: this.safeUserSelect,
     });
@@ -68,7 +68,7 @@ export class UsersService {
 
     // 2. Fallback: chercher par email (migration des comptes existants)
     console.log(`[UsersService] ⚠️  Utilisateur non trouvé par firebase_uid, recherche par email...`);
-    user = await this.prisma.user.findUnique({
+    user = await this.prisma.users.findUnique({
       where: { email },
       select: this.safeUserSelect,
     });
@@ -77,7 +77,7 @@ export class UsersService {
       // 3. Mettre à jour firebase_uid pour les futures connexions
       console.log(`[UsersService] ✅ Utilisateur trouvé par email, mise à jour firebase_uid...`);
       console.log(`[UsersService] PostgreSQL user.id avant mise à jour: ${user.id}`);
-      const updatedUser = await this.prisma.user.update({
+      const updatedUser = await this.prisma.users.update({
         where: { id: user.id },
         data: { firebase_uid: firebaseUid },
         select: this.safeUserSelect,
@@ -88,7 +88,7 @@ export class UsersService {
 
     // 4. Créer nouvel utilisateur avec firebase_uid
     console.log(`[UsersService] ❌ Utilisateur non trouvé, création nouvel utilisateur...`);
-    const newUser = await this.prisma.user.create({
+    const newUser = await this.prisma.users.create({
       data: {
         firebase_uid: firebaseUid,
         email,
@@ -126,7 +126,7 @@ export class UsersService {
     };
 
     // Update users table (displayName, phone, city)
-    const updatedUser = await this.prisma.user.update({
+    const updatedUser = await this.prisma.users.update({
       where: { id: userId },
       data: {
         ...(input.displayName != null && String(input.displayName).trim() !== ''
@@ -149,17 +149,17 @@ export class UsersService {
       profileData.avatar_url = trimOrNull(input.avatarUrl as any);
 
     if (Object.keys(profileData).length > 0) {
-      const existingProfile = await this.prisma.userProfile.findUnique({
+      const existingProfile = await this.prisma.user_profiles.findUnique({
         where: { user_id: userId },
       });
 
       if (existingProfile) {
-        await this.prisma.userProfile.update({
+        await this.prisma.user_profiles.update({
           where: { user_id: userId },
           data: profileData,
         });
       } else {
-        await this.prisma.userProfile.create({
+        await this.prisma.user_profiles.create({
           data: {
             user_id: userId,
             ...profileData,

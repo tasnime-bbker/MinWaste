@@ -379,6 +379,22 @@ select.form-control option:checked {
   opacity: 0.6;
 }
 
+.btn.loading {
+  pointer-events: none;
+}
+
+.btn .spinner {
+  width: 16px;
+  height: 16px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .btn-secondary {
   background: linear-gradient(135deg, #f0fbf7 0%, #e8f0ed 100%);
   color: #228b68;

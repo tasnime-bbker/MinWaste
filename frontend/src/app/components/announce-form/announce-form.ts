@@ -1,4 +1,4 @@
-import { Component, OnInit, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter, ChangeDetectorRef, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
@@ -15,6 +15,7 @@ import { AiService } from '../../services/ai.service';
 })
 export class AnnounceFormComponent implements OnInit {
   @Output() formSubmit = new EventEmitter<AnnounceFormData>();
+  @Input() isSubmitting = false;
 
   form!: FormGroup;
   photoPreview: string | null = null;
@@ -37,7 +38,7 @@ export class AnnounceFormComponent implements OnInit {
     'Other',
   ];
 
-  constructor(private fb: FormBuilder, private aiService: AiService) {}
+  constructor(private fb: FormBuilder, private aiService: AiService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.initializeForm();
@@ -201,6 +202,7 @@ export class AnnounceFormComponent implements OnInit {
 
     this.isCorrectingDescription = true;
     this.descriptionCorrectionError = null;
+    this.cdr.markForCheck();
 
     this.aiService.correctDescription(description).subscribe({
       next: (response: any) => {
@@ -209,11 +211,19 @@ export class AnnounceFormComponent implements OnInit {
           descriptionControl?.setValue(correctedText);
           descriptionControl?.markAsTouched();
         }
-        this.isCorrectingDescription = false;
+        // Defer the state change to avoid ExpressionChangedAfterItHasBeenCheckedError
+        setTimeout(() => {
+          this.isCorrectingDescription = false;
+          this.cdr.markForCheck();
+        }, 0);
       },
       error: (error: any) => {
         this.descriptionCorrectionError = error.message || 'Failed to correct description';
-        this.isCorrectingDescription = false;
+        // Defer the state change to avoid ExpressionChangedAfterItHasBeenCheckedError
+        setTimeout(() => {
+          this.isCorrectingDescription = false;
+          this.cdr.markForCheck();
+        }, 0);
         console.error('Description correction error:', error);
       }
     });

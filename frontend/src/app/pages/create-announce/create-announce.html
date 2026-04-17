@@ -16,5 +16,5 @@
     </div>
   </div>
 
-  <app-announce-form (formSubmit)="onFormSubmit($event)"></app-announce-form>
+  <app-announce-form (formSubmit)="onFormSubmit($event)" [isSubmitting]="isLoading"></app-announce-form>
 </div>

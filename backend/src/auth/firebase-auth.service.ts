@@ -24,8 +24,7 @@ export class FirebaseAuthService {
 
   async verifyIdToken(idToken: string) {
     try {
-      // If the environment can't reach Google endpoints (certs), verifyIdToken can be very slow.
-      // Fail fast so the frontend doesn't get stuck in a perpetual loading state.
+     
       return await this.withTimeout(
         this.firebaseApp.auth().verifyIdToken(idToken),
         8000,

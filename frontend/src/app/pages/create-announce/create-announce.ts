@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectorRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   AnnounceFormComponent
@@ -15,27 +15,37 @@ import { NavBar } from '../../components/nav-bar/nav-bar';
   styleUrl: './create-announce.css',
 })
 export class CreateAnnouncePage {
+  @ViewChild(AnnounceFormComponent) formComponent!: AnnounceFormComponent;
+  
   successMessage: string | null = null;
   errorMessage: string | null = null;
   isLoading = false;
 
-  constructor(private itemService: ItemService) {}
+  constructor(private itemService: ItemService, private cdr: ChangeDetectorRef) {}
 
   onFormSubmit(formData: AnnounceFormData): void {
     console.log('Announce Form Data:', formData);
     this.isLoading = true;
     this.successMessage = null;
     this.errorMessage = null;
+    this.cdr.markForCheck();
 
     this.itemService.createItem(formData).subscribe({
       next: (response) => {
         this.isLoading = false;
         this.successMessage = `Announcement "${response.title}" created successfully!`;
         this.errorMessage = null;
+        this.cdr.markForCheck();
+
+        // Reset the form for a new announcement
+        if (this.formComponent) {
+          this.formComponent.resetForm();
+        }
 
         // Clear success message after 5 seconds
         setTimeout(() => {
           this.successMessage = null;
+          this.cdr.markForCheck();
         }, 5000);
 
         console.log('Item created:', response);
@@ -59,6 +69,7 @@ export class CreateAnnouncePage {
             'An error occurred while creating the announcement. Please try again.';
         }
         this.successMessage = null;
+        this.cdr.markForCheck();
       }
     });
   }

@@ -43,7 +43,7 @@ export class FirebaseAuthService {
       if (!this.authReady$.value) this.authReady$.next(true);
       return;
     }
-    if (cfg.projectId !== 'minwaste-team') {
+    if (cfg.projectId !== 'minwaste-728b2') {
       console.warn(
         `[Firebase] projectId="${cfg.projectId}" — le backend attend des tokens minwaste-team (FIREBASE_PROJECT_ID).`,
       );
