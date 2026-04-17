@@ -1,5 +1,15 @@
 /* Styles moved to global `styles.scss` for consistency across pages */
 
+.mw-page--with-navbar-offset {
+  padding-top: 86px;
+}
+
+@media (max-width: 768px) {
+  .mw-page--with-navbar-offset {
+    padding-top: 24px;
+  }
+}
+
 .mw-sync-hint {
   font-size: 0.875rem;
   color: #6b7280;
