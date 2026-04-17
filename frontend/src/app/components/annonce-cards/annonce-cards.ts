@@ -95,27 +95,43 @@ export class AnnonceCards implements OnInit {
         }
       }
 
-      // Load normal items
-      this.itemService.getAllItems(this.sectionId, lat, lng).subscribe({
-        next: (data: ItemResponse[]) => {
-          console.log(`✅ Items loaded for ${this.sectionId}:`, data.length);
+      const applyItemsToCards = (items: ItemResponse[]) => {
+        // Get current user ID from localStorage
+        const currentUserId = localStorage.getItem('userId');
 
-          // Get current user ID from localStorage
-          const currentUserId = localStorage.getItem('userId');
+        // Filter out user's own items and deduplicate with recommendations
+        let mappedData: AnnonceData[] = items
+          .filter(item => {
+            if (currentUserId && item.ownerId === currentUserId) {
+              return false;
+            }
+            if (recommendedIds.has(item.id)) {
+              return false;
+            }
+            return true;
+          })
+          .map((item) => ({
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            category: item.category,
+            location: { addr: item.locationAddr },
+            status: String(item.status ?? '').toLowerCase(),
+            priceType: String(item.priceType ?? '').toLowerCase(),
+            priceAmount: item.priceValue,
+            quantity: item.quantity,
+            quantityAvailable: item.quantityAvailable,
+            createdAt: item.createdAt,
+            expiresAt: item.expiresAt,
+            photos: item.photos ?? [],
+            // ✅ Check service (survives navigation) instead of local Set
+            isRecommended: this.recommendationsService.wasRecommended(item.id),
+          }));
 
-          // Filter out user's own items and deduplicate with recommendations
-          const mappedData: AnnonceData[] = data
-            .filter(item => {
-              // Hide user's own items from the marketplace
-              if (currentUserId && item.ownerId === currentUserId) {
-                return false;
-              }
-              // Deduplicate: exclude items already in recommendations
-              if (recommendedIds.has(item.id)) {
-                return false;
-              }
-              return true;
-            })
+        // Fallback: if only own items exist, show them instead of an empty home page.
+        if (mappedData.length === 0 && items.length > 0) {
+          mappedData = items
+            .filter(item => !recommendedIds.has(item.id))
             .map((item) => ({
               id: item.id,
               title: item.title,
@@ -130,26 +146,48 @@ export class AnnonceCards implements OnInit {
               createdAt: item.createdAt,
               expiresAt: item.expiresAt,
               photos: item.photos ?? [],
-              // ✅ Check service (survives navigation) instead of local Set
               isRecommended: this.recommendationsService.wasRecommended(item.id),
             }));
+        }
 
-          // Merge: recommendations first, then normal items
-          let finalList = [...recommendedItems, ...mappedData];
-          
-          // ✅ Sort to ensure ALL recommended items appear first (handles navigation returns)
-          if (this.sectionId === 'for-you') {
-            finalList = finalList.sort((a, b) => {
-              // Recommended items first
-              if (a.isRecommended && !b.isRecommended) return -1;
-              if (!a.isRecommended && b.isRecommended) return 1;
-              // Preserve original order within each group
-              return 0;
+        // Merge: recommendations first, then normal items
+        let finalList = [...recommendedItems, ...mappedData];
+
+        // ✅ Sort to ensure ALL recommended items appear first (handles navigation returns)
+        if (this.sectionId === 'for-you') {
+          finalList = finalList.sort((a, b) => {
+            if (a.isRecommended && !b.isRecommended) return -1;
+            if (!a.isRecommended && b.isRecommended) return 1;
+            return 0;
+          });
+        }
+
+        this.annonces.set(finalList);
+        this.isLoading.set(false);
+      };
+
+      // Load normal items for current section
+      this.itemService.getAllItems(this.sectionId, lat, lng).subscribe({
+        next: (data: ItemResponse[]) => {
+          console.log(`✅ Items loaded for ${this.sectionId}:`, data.length);
+
+          // If section filter returns nothing, fallback to all items for a better UX.
+          if (data.length === 0 && this.sectionId) {
+            this.itemService.getAllItems(undefined, lat, lng).subscribe({
+              next: (allData: ItemResponse[]) => {
+                console.log(`ℹ️ Fallback to all items:`, allData.length);
+                applyItemsToCards(allData);
+              },
+              error: (fallbackErr: any) => {
+                console.error('❌ Error loading fallback items:', fallbackErr);
+                this.error.set(`Failed to load announcements: ${fallbackErr.message || 'Unknown error'}`);
+                this.isLoading.set(false);
+              },
             });
+            return;
           }
-          
-          this.annonces.set(finalList);
-          this.isLoading.set(false);
+
+          applyItemsToCards(data);
         },
         error: (err: any) => {
           console.error(`❌ Error loading items for ${this.sectionId}:`, err);
