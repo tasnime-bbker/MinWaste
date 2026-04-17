@@ -79,7 +79,7 @@ export class AnnonceDetail implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.routeSubscription = this.route.paramMap.subscribe((params) => {
-      const idParam = params.get('id');
+      const idParam = params.get('slug') ?? params.get('id');
 
       if (!idParam || idParam.trim() === '') {
         this.error = 'Invalid annonce id.';
@@ -173,6 +173,29 @@ export class AnnonceDetail implements OnInit, OnDestroy {
               };
               this.selectedPhotoIndex = 0;
               this.error = null;
+
+              // Keep URLs clean and stable: /annonce/:slug or /buy/:slug (no raw UUID)
+              const prettySegment = this.slugService.generateSlug(
+                item.title || 'item',
+                item.id,
+              );
+              const currentSegment =
+                this.route.snapshot.paramMap.get('slug') ??
+                this.route.snapshot.paramMap.get('id') ??
+                '';
+              const shouldNormalizeUrl =
+                !currentSegment ||
+                PG_UUID_RE.test(currentSegment) ||
+                currentSegment !== prettySegment;
+
+              if (shouldNormalizeUrl) {
+                const basePath = this.router.url.startsWith('/buy/')
+                  ? '/buy'
+                  : '/annonce';
+                this.router.navigate([basePath, prettySegment], {
+                  replaceUrl: true,
+                });
+              }
               
               // Track view for recommendations (non-blocking)
               this.recommendationsService.trackView(item.id).catch(() => {});

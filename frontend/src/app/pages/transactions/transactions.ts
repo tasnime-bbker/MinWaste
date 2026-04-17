@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { NavBar } from '../../components/nav-bar/nav-bar';
 import { FirebaseAuthService } from '../../core/auth/firebase-auth.service';
 import { ReservationService } from '../../services/reservation.service';
+import { SlugService } from '../../services/slug.service';
 import { Apollo, gql } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 
@@ -76,6 +77,7 @@ export class TransactionsPage implements OnInit {
     private apollo: Apollo,
     private router: Router,
     private route: ActivatedRoute,
+    private slugService: SlugService,
   ) {}
 
   ngOnInit(): void {
@@ -279,7 +281,8 @@ export class TransactionsPage implements OnInit {
     }
   }
 
-  goToItem(itemId: string): void {
-    this.router.navigate(['/annonce', itemId]);
+  goToItem(itemId: string, itemTitle?: string): void {
+    const segment = this.slugService.generateSlug(itemTitle || 'item', itemId);
+    this.router.navigate(['/annonce', segment]);
   }
 }

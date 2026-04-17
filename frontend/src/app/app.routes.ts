@@ -21,12 +21,13 @@ import { AdminEcology } from './pages/admin-ecology/admin-ecology';
 export const routes: Routes = [
   { path: '', canActivate: [AuthGuard], component: Acceuil },
   { path: 'buy', canActivate: [AuthGuard], component: Buy },
+  { path: 'buy/:slug', canActivate: [AuthGuard], component: AnnonceDetail },
   { path: 'map', canActivate: [AuthGuard], component: MapPage },
   { path: 'messages', canActivate: [AuthGuard], component: MessagesPage },
   { path: 'dashboard', canActivate: [AuthGuard], component: DashboardPage },
   { path: 'notifications', canActivate: [AuthGuard], component: NotificationsPage },
   { path: 'transactions', canActivate: [AuthGuard], component: TransactionsPage },
-  { path: 'annonce/:id', canActivate: [AuthGuard], component: AnnonceDetail },
+  { path: 'annonce/:slug', canActivate: [AuthGuard], component: AnnonceDetail },
   {
     path: 'admin',
     canActivate: [AuthGuard, AdminGuard],

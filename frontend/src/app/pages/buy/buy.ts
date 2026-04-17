@@ -270,6 +270,6 @@ export class Buy implements OnInit {
 
   openAnnonce(annonce: AnnonceData): void {
     const segment = this.slugService.generateSlug(annonce.title || 'item', annonce.id);
-    this.router.navigate(['/annonce', segment]);
+    this.router.navigate(['/buy', segment]);
   }
 }

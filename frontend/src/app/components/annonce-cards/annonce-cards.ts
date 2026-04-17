@@ -341,6 +341,7 @@ export class AnnonceCards implements OnInit {
 
   openAnnonce(annonce: AnnonceData): void {
     const id = String(annonce.id);
-    this.router.navigate(['/annonce', id]);
+    const segment = this.slugService.generateSlug(annonce.title || 'item', id);
+    this.router.navigate(['/annonce', segment]);
   }
 }
