@@ -18,6 +18,17 @@
     <div class="cards-scroll">
       @for (annonce of annonces(); track annonce.id) {
         <div class="card" (click)="openAnnonce(annonce)">
+          @if (isAvailableForReservation(annonce)) {
+            <div class="stock-ticket">
+              <span class="stock-label">Available</span>
+              <span class="stock-value">{{ annonce.quantityAvailable ?? annonce.quantity }}</span>
+            </div>
+          } @else {
+            <div class="stock-ticket unavailable">
+              <span class="stock-label">Unavailable</span>
+            </div>
+          }
+
           <!-- Image -->
           <div class="card-image">
             <img
@@ -26,9 +37,7 @@
               [alt]="annonce.title"
               loading="lazy"
             />
-            <span class="status-badge" [ngClass]="'status-' + annonce.status.toLowerCase()">
-              {{ getStatusLabel(annonce.status) }}
-            </span>
+           
             @if (annonce.isRecommended) {
               <span class="recommended-badge">⭐ Recommended</span>
             }
@@ -52,17 +61,6 @@
             @if (annonce.expiresAt) {
               <div class="expiry-warning" [ngClass]="{'expiring-soon': isExpiringSoon(annonce.expiresAt), 'expired': isExpired(annonce.expiresAt)}">
                 ⏰ {{ getExpiryLabel(annonce.expiresAt) }}
-              </div>
-            }
-
-            <!-- Quantity Available -->
-            @if (isAvailableForReservation(annonce)) {
-              <div class="quantity-available">
-                ✅ Available: {{ annonce.quantityAvailable ?? annonce.quantity }}
-              </div>
-            } @else {
-              <div class="quantity-unavailable">
-                ❌ Out of Stock
               </div>
             }
 
