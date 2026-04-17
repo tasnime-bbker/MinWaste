@@ -2,6 +2,9 @@
   <div class="dashboard-header">
     <h1>Admin Dashboard</h1>
     <p class="subtitle">Welcome to your administration panel</p>
+    @if (loadWarning) {
+      <p class="warning-message">{{ loadWarning }}</p>
+    }
   </div>
 
   @if (isLoading) {

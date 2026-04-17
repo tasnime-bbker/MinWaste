@@ -1,5 +1,5 @@
 .admin-dashboard {
-  padding: 2rem;
+  padding: calc(70px + 2rem) 2rem 2rem;
   background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
   min-height: 100vh;
 
@@ -17,6 +17,17 @@
       color: #7f8c8d;
       margin-top: 0.5rem;
       font-size: 1rem;
+    }
+
+    .warning-message {
+      margin-top: 0.75rem;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.9rem;
+      width: fit-content;
     }
   }
 
