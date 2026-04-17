@@ -90,15 +90,17 @@ export class AzureStorageService {
   }
 
   getPhotoUrl(blobName: string): string {
-    const baseUrl = process.env.NEXT_PUBLIC_AZURE_STORAGE_BASE_URL;
-    if (baseUrl) {
-      return `${baseUrl.replace(/\/$/, '')}/${blobName}`;
-    }
-
+    // Always serve through backend (/api/files) when Azure is configured
+    // This ensures authentication works for private blobs
     if (this.isAzureConfigured()) {
-      return blobName;
+      const port = process.env.PORT ?? 4000;
+      const publicBase =
+        process.env.API_PUBLIC_URL?.replace(/\/$/, '') ||
+        `http://localhost:${port}`;
+      return `${publicBase}/api/files/${encodeURIComponent(blobName)}`;
     }
 
+    // Fallback to local file serving
     const port = process.env.PORT ?? 4000;
     const publicBase =
       process.env.API_PUBLIC_URL?.replace(/\/$/, '') ||
