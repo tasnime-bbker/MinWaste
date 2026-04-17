@@ -115,7 +115,7 @@ export class FirebaseAuthService {
       }
 
       // Ne pas bloquer l’inscription si l’email de vérif. met du temps ou échoue (réseau / SMTP).
-      void sendEmailVerification(cred.user).catch((err) =>
+      void sendEmailVerification(cred.user).catch((err: any) =>
         console.warn('sendEmailVerification:', err),
       );
       return cred.user;

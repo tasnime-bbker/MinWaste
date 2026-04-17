@@ -27,7 +27,7 @@ export class UsersResolver {
   @Query(() => UserWithProfileModel)
   async meWithProfile(@CurrentUser() fbUser: any) {
     const dbUser = await this.usersService.upsertFromFirebase(fbUser);
-    const userProfile = await this.prisma.user_profiles.findUnique({
+    const userProfile = await this.prisma.userProfile.findUnique({
       where: { user_id: dbUser.id },
     });
 

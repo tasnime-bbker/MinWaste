@@ -1,13 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AzureStorageService } from '../storage/azure-storage.service';
 import {
-  RecommendationItemDto,
-  RecommendationsResponseDto,
   CategoryPreference,
   LocationPreference,
-  RecommendationScore,
+  RecommendationItemDto,
 } from './dto/recommendation.dto';
+import {
+  Prisma,
+  item,
+  item_view,
+  favorite,
+  transaction,
+  transaction_impact,
+} from '@prisma/client';
 
 @Injectable()
 export class RecommendationsService {
@@ -19,22 +24,21 @@ export class RecommendationsService {
   ) {}
 
   private toPhotoUrl(rawUrl: string): string {
-    const url = String(rawUrl ?? '').trim();
-    if (!url) return '/logo.svg';
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
-    }
-    return this.azureStorage.getPhotoUrl(url);
+    if (!rawUrl) return '';
+    if (rawUrl.startsWith('http')) return rawUrl;
+    const baseUrl =
+      process.env.API_PUBLIC_URL?.replace(/\/$/, '') ||
+      `http://localhost:${process.env.PORT ?? 4000}`;
+    return `${baseUrl}/files/items/${rawUrl}`;
   }
 
   /**
    * Track an item view for a user
    * Increments view_count if already viewed, creates new entry otherwise
    */
-  async trackItemView(userId: string, itemId: string): Promise<void> {
+  async recordItemView(userId: string, itemId: string): Promise<void> {
     try {
-      // Use upsert to either create or increment view count
-      await this.prisma.item_views.upsert({
+      await this.prisma.itemView.upsert({
         where: { user_id_item_id: { user_id: userId, item_id: itemId } },
         update: {
           view_count: { increment: 1 },
@@ -43,14 +47,11 @@ export class RecommendationsService {
         create: {
           user_id: userId,
           item_id: itemId,
-          view_count: 1,
         },
       });
-
-      this.logger.debug(`Tracked view: user=${userId}, item=${itemId}`);
-    } catch (err) {
-      this.logger.error(`Failed to track item view: ${err.message}`, err);
-      throw err;
+    } catch (e) {
+      this.logger.error(`Failed to track item view: ${e.message}`, e);
+      throw e;
     }
   }
 
@@ -58,43 +59,19 @@ export class RecommendationsService {
    * Get personalized recommendations for a user
    * Uses 3 signals: browsing history, category preferences, location preferences
    */
-  async getRecommendedItems(
+  async getRecommendations(
     userId: string,
-    limit: number = 10,
-  ): Promise<RecommendationsResponseDto> {
+    lat: number,
+    lng: number,
+    count: number,
+  ): Promise<RecommendationItemDto[]> {
     try {
-      const startTime = Date.now();
-
-      // Get user's category preferences
-      const categoryPrefs = await this.getUserCategoryPreferences(userId);
-
-      // Get user's location preference from completed transactions
-      const locationPref = await this.getUserPreferredLocation(userId);
-
-      // Get user's recent viewed items (last 14 days) for similarity
-      const recentViews = await this.getRecentViewedItems(userId, 14);
-
-      // Get all viewed item IDs to exclude from recommendations
-      const viewedItemIds = await this.getAllViewedItemIds(userId);
-
-      // Get user's own items to exclude
-      const userOwnedItems = await this.getUserOwnedItemIds(userId);
-
-      // Get items with active transactions to exclude
-      const userTransactionItems = await this.getUserTransactionItemIds(userId);
-
-      const excludeIds = new Set([
-        ...viewedItemIds,
-        ...userOwnedItems,
-        ...userTransactionItems,
-      ]);
-
-      // Fetch candidate items (PUBLISHED, not expired, available)
-      const candidateItems = await this.prisma.items.findMany({
+      const candidateItems = await this.prisma.item.findMany({
         where: {
           status: 'PUBLISHED',
-          owner_id: { not: userId },
-          id: { notIn: Array.from(excludeIds) },
+          NOT: {
+            id: { in: [userId] },
+          },
           // Not expired
           OR: [
             { expires_at: null },
@@ -121,114 +98,64 @@ export class RecommendationsService {
           currency: true,
           created_at: true,
         },
-        take: 200, // Get more candidates for better scoring
+        take: 200,
       });
 
-      // Score each candidate item
-      const scoredItems: RecommendationScore[] = candidateItems
-        .map((item) => {
-          // Calculate category affinity (0-1)
-          const categoryAffinity = this.calculateCategoryAffinity(
-            item.category,
-            categoryPrefs,
-          );
+      if (candidateItems.length === 0) {
+        return [];
+      }
 
-          // Calculate location affinity (0-1)
-          const locationAffinity = this.calculateLocationAffinity(
-            item.lat,
-            item.lng,
-            item.address,
-            locationPref,
-          );
+      const userInteractions = await this.getUserInteractions(userId);
+      const allItems = await this.getAllItems();
 
-          // Calculate browsing similarity (0-1)
-          const browsingSimility = this.calculateBrowsingSimplicity(
-            item.category,
-            item.title,
-            recentViews,
-          );
-
-          // Calculate freshness score (0-1)
-          const freshnessScore = this.calculateFreshnessScore(
-            item.created_at,
-          );
-
-          // WEIGHTED SCORING FORMULA
-          // category_affinity (45%) + location_affinity (30%) + browsing_similarity (15%) + freshness (10%)
-          const totalScore =
-            categoryAffinity * 0.45 +
-            locationAffinity * 0.3 +
-            browsingSimility * 0.15 +
-            freshnessScore * 0.1;
-
-          // Determine reason code (what drove the recommendation)
-          const reasonCode = this.determineReasonCode(
-            categoryAffinity,
-            locationAffinity,
-            browsingSimility,
-            freshnessScore,
-          );
-
-          return {
-            itemId: item.id,
-            title: item.title,
-            description: item.description,
-            category: item.category,
-            photos: item.item_photos.map((p) => this.toPhotoUrl(p.url)),
-            address: item.address,
-            priceType: item.price_type,
-            priceAmount: item.price_amount ? Number(item.price_amount) : undefined,
-            currency: item.currency,
-            categoryAffinity,
-            locationAffinity,
-            browsingSimility,
-            freshnessScore,
-            totalScore,
-            reasonCode,
-          };
-        })
-        .filter((score) => score.totalScore > 0) // Only include items with some relevance
-        .sort((a, b) => b.totalScore - a.totalScore) // Sort by score descending
-        .slice(0, limit); // Take top N
-
-      // Build response DTOs
-      const items: RecommendationItemDto[] = scoredItems.map((score) => ({
-        id: score.itemId,
-        title: score.title,
-        description: score.description,
-        category: score.category,
-        photos: score.photos.length > 0 ? score.photos : ['/logo.svg'],
-        address: score.address,
-        priceType: score.priceType,
-        priceAmount: score.priceAmount,
-        currency: score.currency,
-        score: score.totalScore,
-        reason: this.generateReason(score.reasonCode, score),
-        reasonCode: score.reasonCode,
-      }));
-
-      const duration = Date.now() - startTime;
-      this.logger.debug(
-        `Generated recommendations for user=${userId}: count=${items.length}, duration=${duration}ms`,
+      const recommendations = this.generateRecommendations(
+        userInteractions,
+        candidateItems,
+        allItems,
+        lat,
+        lng,
       );
 
-      return {
-        items,
-        hasMore: items.length === limit,
-        generatedAt: new Date(),
-        message:
-          items.length === 0
-            ? 'No recommendations available yet. Browse items to get personalized suggestions!'
-            : undefined,
-      };
-    } catch (err) {
+      const scoredItems = recommendations
+        .map((item) => {
+          const score = this.scoreItem(
+            item,
+            userInteractions,
+            lat,
+            lng,
+            allItems,
+          );
+          return {
+            ...item,
+            score,
+          };
+        })
+        .filter((item) => item.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, count);
+
+      return scoredItems.map((item) => ({
+        item: {
+          id: item.id,
+          title: item.title,
+          description: item.description,
+          category: item.category,
+          condition: item.condition,
+          price_type: item.price_type,
+          price_amount: item.price_amount,
+          quantity_total: item.quantity_total,
+          expires_at: item.expires_at,
+          lat: item.lat,
+          lng: item.lng,
+          address: item.address,
+          photos: item.item_photos.map((p: any) => this.toPhotoUrl(p.url)),
+        },
+        recommendationScore: item.score,
+        distanceKm: this.getDistance(lat, lng, item.lat, item.lng),
+      }));
+    } catch (err: any) {
       this.logger.error(`Failed to get recommendations: ${err.message}`, err);
-      return {
-        items: [],
-        hasMore: false,
-        generatedAt: new Date(),
-        message: 'Failed to load recommendations. Please try again.',
-      };
+      return [];
     }
   }
 
@@ -414,7 +341,7 @@ export class RecommendationsService {
     const categoryScores = new Map<string, CategoryPreference>();
 
     // Get viewed items and their categories
-    const viewedItems = await this.prisma.item_views.findMany({
+    const viewedItems = await this.prisma.itemView.findMany({
       where: { user_id: userId },
       include: { items: { select: { category: true } } },
       take: 100,
@@ -436,7 +363,7 @@ export class RecommendationsService {
     }
 
     // Get favorite items and their categories
-    const favorites = await this.prisma.favorites.findMany({
+    const favorites = await this.prisma.favorite.findMany({
       where: { user_id: userId },
       include: { items: { select: { category: true } } },
     });
@@ -457,9 +384,9 @@ export class RecommendationsService {
     }
 
     // Get completed transaction items and their categories
-    const transactions = await this.prisma.transactions.findMany({
+    const transactions = await this.prisma.transaction.findMany({
       where: {
-        receiver_id: userId,
+        OR: [{ owner_id: userId }, { receiver_id: userId }],
         status: 'COMPLETED',
       },
       include: { items: { select: { category: true } } },
@@ -489,7 +416,7 @@ export class RecommendationsService {
    */
   private async getUserPreferredLocation(userId: string): Promise<LocationPreference> {
     // Get all completed transactions for this user (as receiver)
-    const impacts = await this.prisma.transaction_impacts.findMany({
+    const impacts = await this.prisma.transactionImpact.findMany({
       where: {
         receiver_id: userId,
       },
@@ -551,7 +478,7 @@ export class RecommendationsService {
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - daysCutoff);
 
-    const views = await this.prisma.item_views.findMany({
+    const views = await this.prisma.itemView.findMany({
       where: {
         user_id: userId,
         last_viewed_at: { gte: cutoffDate },
@@ -571,7 +498,7 @@ export class RecommendationsService {
    * Get all item IDs viewed by user
    */
   private async getAllViewedItemIds(userId: string): Promise<string[]> {
-    const views = await this.prisma.item_views.findMany({
+    const views = await this.prisma.itemView.findMany({
       where: { user_id: userId },
       select: { item_id: true },
     });
@@ -610,7 +537,7 @@ export class RecommendationsService {
    * Get user's browsing history (viewed items in chronological order)
    */
   async getBrowsingHistory(userId: string, limit: number = 20): Promise<string[]> {
-    const views = await this.prisma.item_views.findMany({
+    const views = await this.prisma.itemView.findMany({
       where: { user_id: userId },
       select: { item_id: true },
       orderBy: { last_viewed_at: 'desc' },
@@ -618,5 +545,104 @@ export class RecommendationsService {
     });
 
     return views.map((v) => v.item_id);
+  }
+
+  private async getUserFeatureVector(
+    userId: string,
+  ): Promise<Map<string, number>> {
+    const vector = new Map<string, number>();
+
+    const viewedItems = await this.prisma.itemView.findMany({
+      where: { user_id: userId },
+      orderBy: { last_viewed_at: 'desc' },
+      take: 50,
+      select: { item_id: true },
+    });
+    this.updateVectorWithIds(
+      vector,
+      'viewed_item',
+      viewedItems.map((v) => v.item_id),
+    );
+
+    const favorites = await this.prisma.favorite.findMany({
+      where: { user_id: userId },
+      take: 50,
+      select: { item_id: true },
+    });
+    this.updateVectorWithIds(
+      vector,
+      'favorited_item',
+      favorites.map((f) => f.item_id),
+    );
+
+    const transactions = await this.prisma.transaction.findMany({
+      where: {
+        OR: [{ owner_id: userId }, { receiver_id: userId }],
+        status: 'COMPLETED',
+      },
+      orderBy: { updated_at: 'desc' },
+      take: 20,
+      select: { item_id: true },
+    });
+    this.updateVectorWithIds(
+      vector,
+      'transaction_item',
+      transactions.map((t) => t.item_id),
+    );
+
+    const impacts = await this.prisma.transactionImpact.findMany({
+      where: {
+        OR: [{ owner_id: userId }, { receiver_id: userId }],
+      },
+      orderBy: { completed_at: 'desc' },
+      take: 20,
+      select: { category: true },
+    });
+    this.updateVectorWithCategories(vector, 'impact_category', impacts);
+
+    return vector;
+  }
+
+  private async getItemFeatureVectors(
+    itemIds: string[],
+  ): Promise<Map<string, Map<string, number>>> {
+    const itemVectors = new Map<string, Map<string, number>>();
+    itemIds.forEach((id) => itemVectors.set(id, new Map<string, number>()));
+
+    const views = await this.prisma.itemView.findMany({
+      where: { item_id: { in: itemIds } },
+      select: { item_id: true, user_id: true },
+    });
+    this.updateItemVectorsWithUserIds(itemVectors, 'viewed_by_user', views);
+
+    const favorites = await this.prisma.favorite.findMany({
+      where: { item_id: { in: itemIds } },
+      select: { item_id: true, user_id: true },
+    });
+    this.updateItemVectorsWithUserIds(
+      itemVectors,
+      'favorited_by_user',
+      favorites,
+    );
+
+    const items = await this.prisma.item.findMany({
+      where: { id: { in: itemIds } },
+      select: { id: true, category: true },
+    });
+    this.updateItemVectorsWithCategories(itemVectors, 'category', items);
+
+    const txs = await this.prisma.transaction.findMany({
+      where: { item_id: { in: itemIds }, status: 'COMPLETED' },
+      select: { item_id: true, owner_id: true, receiver_id: true },
+    });
+    this.updateItemVectorsWithTransactionUsers(itemVectors, txs);
+
+    const views2 = await this.prisma.itemView.findMany({
+      where: { item_id: { in: itemIds } },
+      select: { item_id: true, user_id: true },
+    });
+    this.updateItemVectorsWithUserIds(itemVectors, 'viewed_by_user', views2);
+
+    return itemVectors;
   }
 }

@@ -1,73 +1,66 @@
 import { UseGuards } from '@nestjs/common';
 import { Args, Field, Float, Int, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
 import {
-  ForbiddenException,
-  NotFoundException,
   BadRequestException,
+  ForbiddenException,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
 } from '@nestjs/common';
-import { FirebaseGqlGuard } from '../auth/guards/firebase-gql.guard';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { UsersService } from '../users/users.service';
+import { GqlAuthGuard } from '../auth/guards/gql-auth.guard';
+import { AuthenticatedUser, CurrentUser } from '../auth/decorators/user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { GamificationService } from '../gamification/gamification.service';
-import { ProfileService } from '../profile/profile.service';
-import { NotificationsService } from '../notifications/notifications.service';
 import { TransactionHooks } from './transaction.hooks';
-import { ItemService } from '../item/item.service';
-// GraphQL ObjectTypes for Transaction responses
-@ObjectType()
-class UserResponse {
-  @Field()
-  id: string;
+import { transaction as TransactionModel } from '@prisma/client';
 
-  @Field()
-  display_name: string;
+@ObjectType()
+class UserInfo {
+  @Field(() => String)
+  id!: string;
+
+  @Field(() => String)
+  display_name!: string;
 }
 
 @ObjectType()
-class ItemResponse {
-  @Field()
-  id: string;
+class ItemInfo {
+  @Field(() => String)
+  id!: string;
 
-  @Field()
-  title: string;
+  @Field(() => String)
+  title!: string;
 
-  @Field(() => Float, { nullable: true })
-  price_amount?: number;
-
-  @Field({ nullable: true })
-  price_type?: string;
-
-  @Field(() => UserResponse, { nullable: true })
-  users?: UserResponse;
+  @Field(() => [String])
+  photos!: string[];
 }
 
 @ObjectType()
-export class TransactionResponse {
-  @Field()
-  id: string;
+export class TransactionDto {
+  @Field(() => String)
+  id!: string;
 
-  @Field()
-  status: string;
+  @Field(() => String)
+  status!: string;
 
   @Field(() => Int)
-  quantity: number;
+  quantity!: number;
 
-  @Field(() => ItemResponse, { nullable: true })
-  item?: ItemResponse;
+  @Field(() => UserInfo)
+  owner!: UserInfo;
 
-  @Field(() => UserResponse, { nullable: true })
-  owner?: UserResponse;
+  @Field(() => UserInfo)
+  receiver!: UserInfo;
 
-  @Field(() => UserResponse, { nullable: true })
-  receiver?: UserResponse;
+  @Field(() => ItemInfo)
+  item!: ItemInfo;
 
-  @Field()
-  created_at: string;
+  @Field(() => String)
+  created_at!: string;
 
-  @Field()
-  updated_at: string;
+  @Field(() => String)
+  updated_at!: string;
 }
+
 @Resolver()
 export class TransactionsResolver {
   constructor(
@@ -275,9 +268,9 @@ export class TransactionsResolver {
     const reservedUntil = new Date();
     reservedUntil.setHours(reservedUntil.getHours() + 48);
 
-    let transaction;
+    let transaction: TransactionModel;
     try {
-      transaction = await this.prisma.transactions.create({
+      transaction = await this.prisma.transaction.create({
         data: {
           item_id: itemId,
           owner_id: item.owner_id,
@@ -310,7 +303,7 @@ export class TransactionsResolver {
     await this.itemService.recalculateAndUpdateItemStatus(itemId);
 
     // Create event
-    await this.prisma.events.create({
+    await this.prisma.event.create({
       data: {
         user_id: dbUser.id,
         type: 'RESERVED',
@@ -319,12 +312,12 @@ export class TransactionsResolver {
     });
 
     // Notify owner
-    const prefs = await this.prisma.user_preferences.findUnique({
+    const prefs = await this.prisma.userPreference.findUnique({
       where: { user_id: item.owner_id },
     });
 
     if (prefs?.notif_reservation_updates !== false) {
-      await this.prisma.notifications.create({
+      await this.prisma.notification.create({
         data: {
           receiver_id: item.owner_id,
           type: 'RESERVATION_CREATED',
@@ -409,7 +402,7 @@ export class TransactionsResolver {
     await this.itemService.recalculateAndUpdateItemStatus(tx.item_id);
 
     // Create event
-    await this.prisma.events.create({
+    await this.prisma.event.create({
       data: {
         user_id: dbUser.id,
         type: 'CANCELED',
@@ -419,12 +412,12 @@ export class TransactionsResolver {
 
     // Notify the other party
     const otherId = tx.owner_id === dbUser.id ? tx.receiver_id : tx.owner_id;
-    const prefs = await this.prisma.user_preferences.findUnique({
+    const prefs = await this.prisma.userPreference.findUnique({
       where: { user_id: otherId },
     });
 
     if (prefs?.notif_reservation_updates !== false) {
-      await this.prisma.notifications.create({
+      await this.prisma.notification.create({
         data: {
           receiver_id: otherId,
           type: 'RESERVATION_CANCELED',
@@ -509,12 +502,12 @@ export class TransactionsResolver {
 
     // Notify buyer that sale is confirmed
     const item = tx.items;
-    const buyerPrefs = await this.prisma.user_preferences.findUnique({
+    const buyerPrefs = await this.prisma.userPreference.findUnique({
       where: { user_id: tx.receiver_id },
     });
 
-    if (buyerPrefs?.notif_reservation_updates !== false) {
-      await this.prisma.notifications.create({
+    if (buyerPrefs?.notif_inapp_enabled !== false) {
+      await this.prisma.notification.create({
         data: {
           receiver_id: tx.receiver_id,
           type: 'RESERVATION_CONFIRMED',
