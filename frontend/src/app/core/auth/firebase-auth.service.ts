@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone, inject } from '@angular/core';
 import { FirebaseApp, FirebaseOptions, initializeApp } from 'firebase/app';
 import {
   Auth,
@@ -21,6 +21,7 @@ import { getResolvedFirebaseWebAppConfig } from './firebase-web.config';
 
 @Injectable({ providedIn: 'root' })
 export class FirebaseAuthService {
+  private readonly ngZone = inject(NgZone);
   private readonly app: FirebaseApp | null;
   private readonly auth: Auth | null;
   private readonly configurationError: string | null;
@@ -60,8 +61,11 @@ export class FirebaseAuthService {
       this.app = initializeApp(options);
       this.auth = getAuth(this.app);
       onAuthStateChanged(this.auth, (user: User | null) => {
-        this.user$.next(user);
-        if (!this.authReady$.value) this.authReady$.next(true);
+        // Firebase SDK callbacks can run outside Angular change detection.
+        this.ngZone.run(() => {
+          this.user$.next(user);
+          if (!this.authReady$.value) this.authReady$.next(true);
+        });
       });
     } catch (e: unknown) {
       console.error('[Firebase] initializeApp a échoué', e);

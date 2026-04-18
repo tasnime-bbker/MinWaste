@@ -26,35 +26,23 @@ export type AdminUserRow = {
   deletedAt: string | null;
 };
 
-export type AdminUsersStatisticsResponse = {
-  total: number;
-  active: number;
-  suspended: number;
-  announcements: number;
-};
-
 @Controller('api/users')
 @UseGuards(AdminRoleRestGuard)
 export class AdminUsersController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get('statistics')
-  async statistics(): Promise<AdminUsersStatisticsResponse> {
+  async statistics() {
     const [total, suspended, announcements] = await Promise.all([
       this.prisma.users.count(),
       this.prisma.users.count({ where: { is_suspended: true } }),
       this.prisma.items.count(),
     ]);
-
-    const safeTotal = Number(total ?? 0);
-    const safeSuspended = Number(suspended ?? 0);
-    const safeAnnouncements = Number(announcements ?? 0);
-
     return {
-      total: safeTotal,
-      active: Math.max(0, safeTotal - safeSuspended),
-      suspended: safeSuspended,
-      announcements: safeAnnouncements,
+      total,
+      active: total - suspended,
+      suspended,
+      announcements,
     };
   }
 

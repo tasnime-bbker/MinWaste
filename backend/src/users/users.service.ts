@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 type FbDecoded = { uid?: string; email?: string; name?: string };
@@ -42,8 +42,8 @@ export class UsersService {
     const firebaseUid = decoded.uid;
     const email = decoded.email?.toLowerCase();
     
-    if (!email) throw new UnauthorizedException('Firebase token missing email');
-    if (!firebaseUid) throw new UnauthorizedException('Firebase token missing uid');
+    if (!email) throw new ForbiddenException('Firebase token missing email');
+    if (!firebaseUid) throw new ForbiddenException('Firebase token missing uid');
 
     const displayName = decoded.name?.trim() || email.split('@')[0];
 
