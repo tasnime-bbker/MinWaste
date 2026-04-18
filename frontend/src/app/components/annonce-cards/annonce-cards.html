@@ -59,7 +59,8 @@
             <!-- Expiry Date Warning -->
             @if (annonce.expiresAt) {
               <div class="expiry-warning" [ngClass]="{'expiring-soon': isExpiringSoon(annonce.expiresAt), 'expired': isExpired(annonce.expiresAt)}">
-                ⏰ {{ getExpiryLabel(annonce.expiresAt) }}
+                <span class="expiry-icon" aria-hidden="true">⏰</span>
+                <span class="expiry-text">{{ getExpiryLabel(annonce.expiresAt) }}</span>
               </div>
             }
 

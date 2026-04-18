@@ -51,6 +51,17 @@ export class AnnonceCards implements OnInit {
     this.loadAnnonces();
   }
 
+  private isPubliclyVisible(item: { status?: string; expiresAt?: string }): boolean {
+    const normalizedStatus = String(item.status ?? '').trim().toLowerCase();
+    if (['hidden', 'unavailable', 'expired', 'draft', 'blocked'].includes(normalizedStatus)) {
+      return false;
+    }
+    if (item.expiresAt && this.isExpired(item.expiresAt)) {
+      return false;
+    }
+    return true;
+  }
+
   async loadAnnonces() {
     this.isLoading.set(true);
     this.error.set(null);
@@ -69,7 +80,9 @@ export class AnnonceCards implements OnInit {
         try {
           const recResponse = await this.recommendationsService.getRecommendations(6);
           if (recResponse.items && recResponse.items.length > 0) {
-            recommendedItems = recResponse.items.map((item: any) => {
+            recommendedItems = recResponse.items
+              .filter((item: any) => this.isPubliclyVisible(item))
+              .map((item: any) => {
               recommendedIds.add(item.id);
               this.recommendationsService.markAsRecommended(item.id); // ✅ Persist in service (survives navigation)
               return {
@@ -102,6 +115,9 @@ export class AnnonceCards implements OnInit {
         // Filter out user's own items and deduplicate with recommendations
         let mappedData: AnnonceData[] = items
           .filter(item => {
+            if (!this.isPubliclyVisible(item)) {
+              return false;
+            }
             if (currentUserId && item.ownerId === currentUserId) {
               return false;
             }
@@ -131,7 +147,7 @@ export class AnnonceCards implements OnInit {
         // Fallback: if only own items exist, show them instead of an empty home page.
         if (mappedData.length === 0 && items.length > 0) {
           mappedData = items
-            .filter(item => !recommendedIds.has(item.id))
+            .filter(item => !recommendedIds.has(item.id) && this.isPubliclyVisible(item))
             .map((item) => ({
               id: item.id,
               title: item.title,
@@ -167,12 +183,14 @@ export class AnnonceCards implements OnInit {
       };
 
       // Load normal items for current section
-      this.itemService.getAllItems(this.sectionId, lat, lng).subscribe({
+      const sectionFilter = this.sectionId === 'for-you' ? undefined : this.sectionId;
+
+      this.itemService.getAllItems(sectionFilter, lat, lng).subscribe({
         next: (data: ItemResponse[]) => {
           console.log(`✅ Items loaded for ${this.sectionId}:`, data.length);
 
           // If section filter returns nothing, fallback to all items for a better UX.
-          if (data.length === 0 && this.sectionId) {
+          if (data.length === 0 && sectionFilter) {
             this.itemService.getAllItems(undefined, lat, lng).subscribe({
               next: (allData: ItemResponse[]) => {
                 console.log(`ℹ️ Fallback to all items:`, allData.length);
