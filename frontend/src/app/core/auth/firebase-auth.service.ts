@@ -23,6 +23,7 @@ import { getResolvedFirebaseWebAppConfig } from './firebase-web.config';
 export class FirebaseAuthService {
   private readonly app: FirebaseApp | null;
   private readonly auth: Auth | null;
+  private readonly configurationError: string | null;
 
   public user$: BehaviorSubject<User | null> = new BehaviorSubject<User | null>(
     null,
@@ -35,20 +36,16 @@ export class FirebaseAuthService {
   constructor() {
     const cfg = getResolvedFirebaseWebAppConfig();
     if (!cfg.apiKey?.trim()) {
-      console.error(
-        '[Firebase] Config Web absente : ajoutez dans backend/secrets/firebase.json un objet "web" { apiKey, appId, messagingSenderId } pour le projet minwaste-app (même projet que le compte de service). Redémarrez le backend puis rechargez l’app.',
-      );
+      this.configurationError =
+        'Firebase non configuré : la config web (apiKey, appId, messagingSenderId, projectId) est absente côté backend. Redémarrez le backend puis rechargez l’app.';
+      console.error(`[Firebase] ${this.configurationError}`);
       this.app = null;
       this.auth = null;
       if (!this.authReady$.value) this.authReady$.next(true);
       return;
     }
-    if (cfg.projectId !== 'minwaste-728b2') {
-      console.warn(
-        `[Firebase] projectId="${cfg.projectId}" — le backend attend des tokens minwaste-team (FIREBASE_PROJECT_ID).`,
-      );
-    }
     try {
+      this.configurationError = null;
       const options: FirebaseOptions = {
         apiKey: cfg.apiKey,
         authDomain: cfg.authDomain,
@@ -68,6 +65,8 @@ export class FirebaseAuthService {
       });
     } catch (e: unknown) {
       console.error('[Firebase] initializeApp a échoué', e);
+      this.configurationError =
+        'Initialisation Firebase impossible. Vérifiez la configuration web Firebase côté backend et relancez les services.';
       this.app = null;
       this.auth = null;
       if (!this.authReady$.value) this.authReady$.next(true);
@@ -76,11 +75,17 @@ export class FirebaseAuthService {
 
   private requireAuth(): Auth {
     if (!this.auth) {
-      throw new Error(
-        'Firebase non configuré : complétez secrets/firebase.json → web (minwaste-app), redémarrez le backend, rechargez.',
-      );
+      throw new Error(this.configurationError ?? 'Firebase non configuré');
     }
     return this.auth;
+  }
+
+  isConfigured(): boolean {
+    return !!this.auth;
+  }
+
+  getConfigurationError(): string | null {
+    return this.configurationError;
   }
 
   getCurrentUser(): User | null {
@@ -180,11 +185,11 @@ export class FirebaseAuthService {
   }
 
   // 🔹 Récupérer ID token forcé
-  async getValidIdToken(): Promise<string> {
+  async getValidIdToken(forceRefresh = true): Promise<string> {
     const auth = this.requireAuth();
     const user = auth.currentUser ?? this.user$.value;
     if (!user) throw new Error('No user logged in');
-    return await user.getIdToken(true);
+    return await user.getIdToken(forceRefresh);
   }
 
   // 🔹 Get user info + token for DB

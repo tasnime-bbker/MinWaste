@@ -1,6 +1,8 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { from, switchMap } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+import { filter, take, timeout } from 'rxjs/operators';
 import { FirebaseAuthService } from '../auth/firebase-auth.service';
 
 function adminRestPathMatches(pathname: string): boolean {
@@ -18,6 +20,22 @@ function requestPath(url: string): string {
   }
 }
 
+async function getAdminApiToken(auth: FirebaseAuthService): Promise<string | null> {
+  await firstValueFrom(
+    auth.user$.pipe(
+      filter((user) => !!user),
+      take(1),
+      timeout(6000),
+    ),
+  ).catch(() => undefined);
+
+  try {
+    return await auth.getValidIdToken(true);
+  } catch {
+    return await auth.getIdToken();
+  }
+}
+
 /**
  * Attaches the Firebase ID token to admin REST calls so Nest {@link AdminRoleRestGuard} can run.
  */
@@ -28,7 +46,7 @@ export const adminApiAuthInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   const auth = inject(FirebaseAuthService);
-  return from(auth.getIdToken()).pipe(
+  return from(getAdminApiToken(auth)).pipe(
     switchMap((token) => {
       if (!token) {
         return next(req);

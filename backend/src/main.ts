@@ -5,6 +5,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { AppModule } from './app.module';
+import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
 
 // Charge `MinWaste-Team-merged/.env` puis `backend/.env` (ce dernier écrase)
 const cwd = process.cwd();
@@ -27,6 +28,8 @@ async function bootstrap() {
       transformOptions: { enableImplicitConversion: true },
     }),
   );
+
+  app.useGlobalFilters(new GlobalHttpExceptionFilter());
 
   app.enableCors({
     origin: (origin, callback) => {

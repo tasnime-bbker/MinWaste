@@ -19,6 +19,17 @@
       font-size: 1rem;
     }
 
+    .loading-inline {
+      margin-top: 0.75rem;
+      color: #1d4ed8;
+      background: #dbeafe;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.9rem;
+      width: fit-content;
+    }
+
     .warning-message {
       margin-top: 0.75rem;
       color: #92400e;
@@ -144,12 +155,6 @@
     }
   }
 
-  .loading {
-    text-align: center;
-    padding: 3rem;
-    font-size: 1.1rem;
-    color: #7f8c8d;
-  }
 }
 
 @media (max-width: 768px) {

@@ -52,6 +52,30 @@ export class LoginPage {
     return '/profile';
   }
 
+  private toUserFacingAuthError(e: unknown): string {
+    const err = e as { code?: string; message?: string } | null;
+    const code = err?.code ?? '';
+    const message = err?.message ?? '';
+
+    if (message.toLowerCase().includes('firebase non configur')) {
+      return 'Firebase n\'est pas configuré. Démarrez le backend, complétez la config web Firebase côté serveur (apiKey, appId, messagingSenderId, projectId), puis redémarrez et rechargez la page.';
+    }
+
+    switch (code) {
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found':
+      case 'auth/invalid-login-credentials':
+        return 'Email ou mot de passe invalide.';
+      case 'auth/too-many-requests':
+        return 'Trop de tentatives. Réessaie dans quelques minutes.';
+      case 'auth/network-request-failed':
+        return 'Problème réseau. Vérifie ta connexion et réessaie.';
+      default:
+        return message || 'Connexion impossible pour le moment.';
+    }
+  }
+
   async submit() {
     this.loading = true;
     this.error = null;
@@ -63,6 +87,13 @@ export class LoginPage {
 
       if (!email || !email.includes('@')) {
         throw new Error('Please enter a valid email address');
+      }
+
+      if (!this.auth.isConfigured()) {
+        throw new Error(
+          this.auth.getConfigurationError() ??
+            'Firebase n\'est pas configuré correctement.',
+        );
       }
 
       await this.auth.login(email, password);
@@ -95,13 +126,9 @@ export class LoginPage {
       this.ngZone.run(() =>
         this.router.navigateByUrl(this.postLoginUrl(), { replaceUrl: true }),
       );
-   } catch (e: any) {
-  console.log('FIREBASE ERROR FULL:', e);
-  console.log('code:', e?.code);
-  console.log('message:', e?.message);
-  console.log('customData:', e?.customData);
-  this.error = `${e?.code ?? ''} - ${e?.message ?? 'Firebase error'}`;
-} finally {
+    } catch (e: unknown) {
+      this.error = this.toUserFacingAuthError(e);
+    } finally {
       this.loading = false;
     }
   }
@@ -110,6 +137,13 @@ export class LoginPage {
     this.loading = true;
     this.error = null;
     try {
+      if (!this.auth.isConfigured()) {
+        throw new Error(
+          this.auth.getConfigurationError() ??
+            'Firebase n\'est pas configuré correctement.',
+        );
+      }
+
       await this.auth.loginWithGoogle();
 
       // ✅ Wait for userId to be retrieved and stored BEFORE navigation
@@ -140,13 +174,9 @@ export class LoginPage {
       this.ngZone.run(() =>
         this.router.navigateByUrl(this.postLoginUrl(), { replaceUrl: true }),
       );
-    } catch (e: any) {
-  console.log('FIREBASE ERROR FULL:', e);
-  console.log('code:', e?.code);
-  console.log('message:', e?.message);
-  console.log('customData:', e?.customData);
-  this.error = `${e?.code ?? ''} - ${e?.message ?? 'Firebase error'}`;
-} finally {
+    } catch (e: unknown) {
+      this.error = this.toUserFacingAuthError(e);
+    } finally {
       this.loading = false;
     }
   }

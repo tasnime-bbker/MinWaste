@@ -13,6 +13,7 @@ import { DashboardPage } from './pages/dashboard/dashboard';
 import { NotificationsPage } from './pages/notifications/notifications';
 import { TransactionsPage } from './pages/transactions/transactions';
 import { AdminDashboard } from './pages/admin-dashboard/admin-dashboard';
+import { AdminDashboardResolver } from './pages/admin-dashboard/admin-dashboard.resolver';
 import { AdminUsers } from './pages/admin-users/admin-users';
 import { AdminAnnouncements } from './pages/admin-announcements/admin-announcements';
 import { AdminGamification } from './pages/admin-gamification/admin-gamification';
@@ -31,6 +32,7 @@ export const routes: Routes = [
   {
     path: 'admin',
     canActivate: [AuthGuard, AdminGuard],
+    resolve: { ready: AdminDashboardResolver },
     component: AdminDashboard,
   },
   {
