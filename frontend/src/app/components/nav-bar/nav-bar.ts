@@ -13,6 +13,8 @@ import { firstValueFrom } from 'rxjs';
   templateUrl: './nav-bar.html',
   styleUrl: './nav-bar.scss',
 })
+
+
 export class NavBar implements OnInit, OnDestroy {
   userMenuOpen = signal(false);
   private readonly messageSocket = inject(MessageSocketService);
