@@ -46,6 +46,13 @@ export class EcologyService {
         energy_factor_kwh_per_kg: 12,
       },
       {
+        category: 'MEDICAMENTS',
+        default_weight_kg: 0.2,
+        co2_factor_kg_per_kg: 6,
+        water_factor_l_per_kg: 180,
+        energy_factor_kwh_per_kg: 3,
+      },
+      {
         category: 'ELECTRONICS',
         default_weight_kg: 2.0,
         co2_factor_kg_per_kg: 25,
@@ -65,6 +72,13 @@ export class EcologyService {
         co2_factor_kg_per_kg: 3,
         water_factor_l_per_kg: 25,
         energy_factor_kwh_per_kg: 1.5,
+      },
+      {
+        category: 'SPORTS_EQUIPMENT',
+        default_weight_kg: 1.5,
+        co2_factor_kg_per_kg: 10,
+        water_factor_l_per_kg: 220,
+        energy_factor_kwh_per_kg: 8,
       },
       {
         category: 'OTHER',

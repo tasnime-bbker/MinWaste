@@ -10,11 +10,11 @@ import { UpdateItemDto } from './dto/update-item.dto';
 import {
   item_status,
   price_type,
-  item_type,
   Prisma,
 } from '@prisma/client';
 import { GamificationService } from '../gamification/gamification.service';
 import { FraudDetectionService } from './fraud-detection.service';
+import { normalizeItemCategory } from './item-categories';
 
 /** Accepte `users.id` (UUID) ou `users.firebase_uid` (ex. token Firebase). */
 const PG_UUID_RE =
@@ -34,6 +34,10 @@ function toItemStatus(
   if (u === 'BLOCKED') return 'BLOCKED';
   if (u === 'PUBLISHED') return 'PUBLISHED';
   return 'PUBLISHED';
+}
+
+function toItemTypeFromCategory(category: string): string {
+  return normalizeItemCategory(category);
 }
 
 @Injectable()
@@ -280,6 +284,8 @@ export class ItemService {
 
   async create(createItemDto: CreateItemDto, photoBlobName?: string | null) {
     const ownerDbId = await this.resolveOwnerDbId(createItemDto.ownerId);
+    const normalizedCategory = normalizeItemCategory(createItemDto.category);
+    const type = toItemTypeFromCategory(normalizedCategory);
 
     const fraudScore = FraudDetectionService.validate(
       createItemDto.title,
@@ -300,10 +306,10 @@ export class ItemService {
     const item = await this.prisma.items.create({
       data: {
         owner_id: ownerDbId,
-        type: 'FOOD' as item_type,
+        type,
         title: createItemDto.title,
         description: createItemDto.description ?? '',
-        category: createItemDto.category,
+        category: normalizedCategory,
         status,
         price_type: priceType,
         price_amount: priceAmount,
@@ -480,8 +486,8 @@ export class ItemService {
     if (updateItemDto.title !== undefined) data.title = updateItemDto.title;
     if (updateItemDto.description !== undefined)
       data.description = updateItemDto.description;
-    if (updateItemDto.category !== undefined)
-      data.category = updateItemDto.category;
+       if (updateItemDto.category !== undefined)
+         data.category = normalizeItemCategory(updateItemDto.category);
     if (updateItemDto.locationLat !== undefined)
       data.lat = new Prisma.Decimal(updateItemDto.locationLat);
     if (updateItemDto.locationLng !== undefined)

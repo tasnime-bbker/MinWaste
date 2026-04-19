@@ -83,6 +83,18 @@ export class ItemService {
     );
   }
 
+  /**
+   * Maps UI category labels to backend enum-like values.
+   * Prevents backend fallback to default category when receiving unsupported labels.
+   */
+  private normalizeCategoryForApi(category: string): string {
+    const raw = String(category ?? '').trim();
+    if (!raw) return 'other';
+
+    // Keep backend-friendly canonical lowercase values (food, electronics, ...).
+    return raw.toLowerCase().replace(/\s+/g, '_');
+  }
+
   createItem(formData: AnnounceFormData): Observable<ItemResponse> {
     // Map priceType from form format to backend format
     const priceTypeMap: { [key: string]: 'FREE' | 'UNIT' | 'BULK' } = {
@@ -93,6 +105,7 @@ export class ItemService {
 
     // Determine price value based on price type
     let priceValue = formData.priceType === 'free' ? 0 : (formData.price || 0);
+    const normalizedCategory = this.normalizeCategoryForApi(formData.category);
 
     let ownerId: string;
     try {
@@ -108,7 +121,7 @@ export class ItemService {
     httpFormData.append('ownerId', ownerId);
     httpFormData.append('title', formData.title);
     httpFormData.append('description', formData.description);
-    httpFormData.append('category', formData.category);
+    httpFormData.append('category', normalizedCategory);
     httpFormData.append('locationLat', String(formData.latitude || 0));
     httpFormData.append('locationLng', String(formData.longitude || 0));
     httpFormData.append('locationAddr', formData.location);
@@ -118,7 +131,7 @@ export class ItemService {
     httpFormData.append('quantity', String(formData.quantity));
     httpFormData.append('priceType', priceTypeMap[formData.priceType] || 'FREE');
     httpFormData.append('priceValue', String(priceValue));
-    httpFormData.append('status', 'ACTIVE');
+    httpFormData.append('status', 'PUBLISHED');
 
     // Add photo file if it exists
     if (formData.photo) {

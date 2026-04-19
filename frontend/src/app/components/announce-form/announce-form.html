@@ -98,7 +98,7 @@
           [class.error]="form.get('category')?.invalid && form.get('category')?.touched"
         >
           <option value="" disabled>Select category...</option>
-          <option *ngFor="let cat of categories" [value]="cat">{{ cat }}</option>
+          <option *ngFor="let cat of categories" [value]="cat.value">{{ cat.label }}</option>
         </select>
         <span class="error-message" *ngIf="form.get('category')?.invalid && form.get('category')?.touched">
           Category is required

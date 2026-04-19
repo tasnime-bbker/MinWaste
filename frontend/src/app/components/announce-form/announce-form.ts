@@ -27,15 +27,15 @@ export class AnnounceFormComponent implements OnInit {
   descriptionCorrectionError: string | null = null;
   private readonly MAX_FILE_SIZE = 10 * 1024 * 1024;
   private readonly ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-  categories = [
-    'Clothes',
-    'Food',
-    'Medicaments',
-    'Electronics',
-    'Furniture',
-    'Books',
-    'Sports Equipment',
-    'Other',
+  categories: Array<{ label: string; value: string }> = [
+    { label: 'Clothes', value: 'clothes' },
+    { label: 'Food', value: 'food' },
+    { label: 'Medicaments', value: 'medicaments' },
+    { label: 'Electronics', value: 'electronics' },
+    { label: 'Furniture', value: 'furniture' },
+    { label: 'Books', value: 'books' },
+    { label: 'Sports Equipment', value: 'sports_equipment' },
+    { label: 'Other', value: 'other' },
   ];
 
   constructor(private fb: FormBuilder, private aiService: AiService, private cdr: ChangeDetectorRef) {}
@@ -157,7 +157,7 @@ export class AnnounceFormComponent implements OnInit {
         title: formValue.title,
         description: formValue.description,
         category:
-          formValue.category === 'Other' ? formValue.customCategory : formValue.category,
+          formValue.category === 'other' ? formValue.customCategory : formValue.category,
         location: formValue.location,
         latitude: formValue.latitude,
         longitude: formValue.longitude,
@@ -180,7 +180,7 @@ export class AnnounceFormComponent implements OnInit {
   }
 
   get isOtherCategory(): boolean {
-    return this.form.get('category')?.value === 'Other';
+    return this.form.get('category')?.value === 'other';
   }
 
   /**

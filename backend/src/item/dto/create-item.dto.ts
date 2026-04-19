@@ -4,10 +4,15 @@ import {
   IsNumber,
   IsEnum,
   IsArray,
+  Matches,
   MinLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { price_type } from '@prisma/client';
+import {
+  CANONICAL_CATEGORY_REGEX,
+  normalizeItemCategory,
+} from '../item-categories';
 
 /** multipart envoie tout en string — normaliser avant class-validator */
 function toRequiredNumber(v: unknown): number {
@@ -29,6 +34,11 @@ export class CreateItemDto {
 
   @IsString()
   @MinLength(1)
+  @Transform(({ value }) => normalizeItemCategory(value))
+  @Matches(CANONICAL_CATEGORY_REGEX, {
+    message:
+      'category must use canonical format: lowercase with underscores (e.g. electronics, sports_equipment, baby_items)',
+  })
   category: string;
 
   @IsArray()
