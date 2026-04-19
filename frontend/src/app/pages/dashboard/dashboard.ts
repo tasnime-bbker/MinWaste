@@ -7,13 +7,14 @@ import { FirebaseAuthService } from '../../core/auth/firebase-auth.service';
 import { NavBar } from '../../components/nav-bar/nav-bar';
 import { filter, timeout, take } from 'rxjs/operators';
 import { TimeoutError, firstValueFrom } from 'rxjs';
+import { getHttpOriginFromApiBase } from '../../services/api.config';
 
 export type DashboardSeriesPeriod = 'WEEK' | 'MONTH' | 'YEAR' | 'ALL';
 
 function formatDashboardError(e: unknown): string {
   if (!e) return 'Unknown error';
   if (e instanceof TimeoutError) {
-    return 'Timeout: server not responding. Verify that the Nest backend is running on http://localhost:4000';
+    return 'Timeout: server not responding. Verify that the Nest backend is running.';
   }
   const anyE = e as {
     message?: string;
@@ -128,7 +129,7 @@ export class DashboardPage implements OnInit {
     { label: 'Tout', value: 'ALL' },
   ];
 
-  private readonly apiBase = 'http://localhost:4000';
+  private readonly apiBase = getHttpOriginFromApiBase();
 
   constructor(
     private apollo: Apollo,
@@ -225,8 +226,7 @@ export class DashboardPage implements OnInit {
 
       this.data = r?.data?.myDashboard ?? null;
       if (!this.data) {
-        this.error =
-          'Empty response: verify the connection and that http://localhost:4000/graphql is responding.';
+        this.error = 'Empty response: verify the connection and that GraphQL is responding.';
       }
       this.cdr.markForCheck();
     } catch (e: unknown) {
@@ -274,9 +274,7 @@ export class DashboardPage implements OnInit {
           URL.revokeObjectURL(a.href);
         },
         error: () => {
-          alert(
-            'Export impossible. Vérifiez que le backend est démarré sur le port 4000.',
-          );
+          alert('Export impossible. Vérifiez que le backend est démarré.');
         },
       });
   }

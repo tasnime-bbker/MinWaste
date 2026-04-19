@@ -4,9 +4,9 @@ import { setContext } from '@apollo/client/link/context';
 import { inject } from '@angular/core';
 import { HttpLink } from 'apollo-angular/http';
 import { FirebaseAuthService } from '../auth/firebase-auth.service';
+import { getHttpOriginFromApiBase } from '../../services/api.config';
 
-/** Same port as Nest backend (see backend/src/main.ts) */
-const GRAPHQL_URI = 'http://localhost:4000/graphql';
+const GRAPHQL_URI = `${getHttpOriginFromApiBase()}/graphql`;
 
 function headersToRecord(
   headers: unknown,
